@@ -32,10 +32,23 @@ const SPISettings kSpiSettings(4000000, MSBFIRST, SPI_MODE0);
 
 }  // namespace
 
-bool CC1101::begin(float frequencyMHz) {
+bool CC1101::begin(float frequencyMHz, int8_t sck, int8_t miso, int8_t mosi) {
   pinMode(csnPin, OUTPUT);
   digitalWrite(csnPin, HIGH);
+
+#if defined(ARDUINO_ARCH_ESP32)
+  if (sck >= 0) {
+    SPI.begin(sck, miso, mosi, csnPin);
+  } else {
+    SPI.begin();
+  }
+#else
+  // Sur les autres plateformes, le bus SPI a des broches fixes.
+  (void)sck;
+  (void)miso;
+  (void)mosi;
   SPI.begin();
+#endif
 
   reset();
 

@@ -2,31 +2,25 @@
  * RTS Somfy Controller — firmware de test RF
  *
  * Pilote jusqu'à 4 volets roulants Somfy RTS (433,42 MHz) avec un
- * Arduino Nano 33 BLE Sense Rev2 (nRF52840) et un module E07-M1101D
- * (CC1101), via des commandes tapées dans le moniteur série.
+ * ESP32-S3-WROOM et un module E07-M1101D (CC1101), via des commandes
+ * tapées dans le moniteur série.
  *
  * Étape 1 du projet : valider la chaîne radio avant l'intégration
  * Home Assistant (voir docs/ROADMAP.md).
  */
 
 #include <Arduino.h>
-#include <FlashIAP.h>
-#include <FlashIAPBlockDevice.h>
+#include <NVSRollingCodeStorage.h>
 #include <SomfyRemote.h>
-#include <TDBStore.h>
 
 #include "CC1101.h"
-#include "FlashRollingCodeStorage.h"
 #include "config.h"
 
 namespace {
 
 CC1101 radio(PIN_CC1101_CSN);
 
-FlashIAPBlockDevice flashBlockDevice(FLASH_KV_ADDRESS, FLASH_KV_SIZE);
-mbed::TDBStore kvStore(&flashBlockDevice);
-
-FlashRollingCodeStorage *rollingCodeStorages[SHUTTER_COUNT];
+NVSRollingCodeStorage *rollingCodeStorages[SHUTTER_COUNT];
 SomfyRemote *remotes[SHUTTER_COUNT];
 String inputLine;
 
@@ -120,31 +114,17 @@ void handleLine(String line) {
 
 void setup() {
   Serial.begin(SERIAL_BAUD);
-  // Port USB natif : on attend le moniteur série, 5 s max pour ne pas bloquer.
-  for (int i = 0; i < 50 && !Serial; i++) {
-    delay(100);
-  }
-
-#ifdef FLASHIAP_APP_ROM_END_ADDR
-  if (static_cast<uint32_t>(FLASHIAP_APP_ROM_END_ADDR) > FLASH_KV_ADDRESS) {
-    Serial.println(F("[ERREUR] La zone flash des rolling codes chevauche le"
-                     " firmware ! Augmentez FLASH_KV_ADDRESS dans config.h."));
-  }
-#endif
-
-  if (kvStore.init() != MBED_SUCCESS) {
-    Serial.println(F("[ERREUR] Init du stockage flash impossible :"
-                     " les rolling codes ne seront pas persistants !"));
-  }
+  delay(500);  // laisse le temps au port série de s'établir
 
   for (size_t i = 0; i < SHUTTER_COUNT; i++) {
-    rollingCodeStorages[i] = new FlashRollingCodeStorage(&kvStore, KV_KEYS[i]);
+    rollingCodeStorages[i] = new NVSRollingCodeStorage(NVS_NAMESPACE, NVS_KEYS[i]);
     remotes[i] = new SomfyRemote(PIN_CC1101_GDO0, REMOTE_ADDRESSES[i],
                                  rollingCodeStorages[i]);
     remotes[i]->setup();  // GDO0 en sortie, niveau bas
   }
 
-  if (!radio.begin(CC1101_FREQUENCY_MHZ)) {
+  if (!radio.begin(CC1101_FREQUENCY_MHZ, PIN_CC1101_SCK, PIN_CC1101_MISO,
+                   PIN_CC1101_MOSI)) {
     Serial.println(F("[ERREUR] Init radio echouee."));
   }
   checkRadio();

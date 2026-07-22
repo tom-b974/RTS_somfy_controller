@@ -7,9 +7,8 @@
  * modulation OOK, mode série asynchrone — la trame est générée en bit-bang
  * sur la broche GDO0 pendant que la radio est en TX.
  *
- * Écrit pour ce projet car les librairies CC1101 existantes (dont
- * SmartRC-CC1101-Driver-Lib) ne supportent pas le cœur Arduino mbed
- * du Nano 33 BLE (nRF52840).
+ * Écrit pour ce projet : ne configure que ce dont Somfy RTS a besoin,
+ * registres documentés, aucune dépendance externe.
  */
 class CC1101 {
  public:
@@ -18,8 +17,12 @@ class CC1101 {
   /**
    * Initialise le bus SPI et configure la radio pour l'émission OOK
    * à la fréquence demandée. Retourne false si le CC1101 ne répond pas.
+   *
+   * Sur ESP32, les broches SPI sont configurables : les passer ici
+   * (sinon les broches par défaut de la carte sont utilisées).
    */
-  bool begin(float frequencyMHz);
+  bool begin(float frequencyMHz, int8_t sck = -1, int8_t miso = -1,
+             int8_t mosi = -1);
 
   /** Vérifie la liaison SPI en lisant le registre VERSION. */
   bool isConnected();

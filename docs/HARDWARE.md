@@ -1,4 +1,4 @@
-# Câblage — E07-M1101D ↔ Arduino Nano 33 BLE Sense Rev2
+# Câblage — E07-M1101D ↔ ESP32-S3-WROOM
 
 ## Vue d'ensemble
 
@@ -9,32 +9,36 @@ la radio est en émission (mode série asynchrone du CC1101).
 
 ## Tableau de câblage
 
-| E07-M1101D | Nano 33 BLE Sense Rev2 | Rôle |
+Valable pour une carte type **ESP32-S3-DevKitC-1** (module WROOM). Toutes les
+broches sont configurables dans [include/config.h](../include/config.h).
+
+| E07-M1101D | ESP32-S3 | Rôle |
 |---|---|---|
 | VCC | 3V3 | Alimentation **3,3 V uniquement** |
 | GND | GND | Masse |
-| SCK | D13 (SCK) | Horloge SPI |
-| MISO (SO) | D12 (CIPO) | Données CC1101 → MCU |
-| MOSI (SI) | D11 (COPI) | Données MCU → CC1101 |
-| CSB (CSN) | D10 | Sélection de puce SPI |
-| GDO0 | D2 | Données TX (bit-bang du protocole RTS) |
+| SCK | GPIO12 | Horloge SPI |
+| MISO (SO) | GPIO13 | Données CC1101 → MCU |
+| MOSI (SI) | GPIO11 | Données MCU → CC1101 |
+| CSB (CSN) | GPIO10 | Sélection de puce SPI |
+| GDO0 | GPIO4 | Données TX (bit-bang du protocole RTS) |
 | GDO2 | — | Non connecté |
 
-> Les broches SPI du Nano 33 BLE sont **fixes** (D11/D12/D13). CSN et GDO0
-> sont configurables dans [include/config.h](../include/config.h).
 > Le marquage du module peut indiquer `SI`/`SO` au lieu de `MOSI`/`MISO` —
 > fiez-vous à la sérigraphie.
 
 ## Points d'attention
 
-- **3,3 V impératif** : le CC1101 n'est pas tolérant au 5 V. Le Nano 33 BLE
-  est en logique 3,3 V, aucun adaptateur de niveau n'est nécessaire.
+- **3,3 V impératif** : le CC1101 n'est pas tolérant au 5 V. L'ESP32-S3 est en
+  logique 3,3 V, aucun adaptateur de niveau n'est nécessaire.
 - **Antenne obligatoire** avant toute émission (antenne 433 MHz sur le
   connecteur SMA) : émettre sans antenne peut endommager l'étage de sortie et
   la portée serait quasi nulle.
 - Gardez les fils SPI **courts** (< 15 cm) : le bus tourne à 4 MHz.
-- La broche 3V3 du Nano fournit largement les ~30 mA que consomme le module
-  en émission à +10 dBm.
+- Évitez de déplacer le câblage vers les broches de *strapping* de l'ESP32-S3
+  (GPIO0, GPIO3, GPIO45, GPIO46) ou vers les broches réservées à la flash/PSRAM
+  (GPIO26 à GPIO37 selon les modules).
+- La broche 3V3 de la carte fournit largement les ~30 mA que consomme le
+  module en émission à +10 dBm.
 
 ## Fréquence Somfy RTS
 
@@ -42,13 +46,15 @@ Somfy RTS émet à **433,42 MHz**, et non 433,92 MHz (fréquence usuelle des
 modules 433 MHz). C'est configuré dans `config.h` et appliqué au registre
 `FREQ` du CC1101 par le pilote maison ([src/CC1101.cpp](../src/CC1101.cpp)).
 
-## Téléversement
+## Téléversement et moniteur série
 
 - `pio run -t upload` avec la carte branchée en USB.
-- Si la carte n'est pas détectée : **double-appui rapide** sur le bouton reset
-  pour forcer le bootloader (la LED orange « respire »), puis relancer l'upload.
-- Le port série est en USB natif : il disparaît/réapparaît à chaque reset,
-  c'est normal.
+- La plupart des cartes DevKitC ont **deux ports USB** : utilisez le port
+  **« UART »/« COM »** (convertisseur USB-série embarqué). Si vous préférez le
+  port **« USB »** (USB natif du S3), décommentez les build_flags
+  `ARDUINO_USB_CDC_ON_BOOT` dans [platformio.ini](../platformio.ini).
+- Si l'upload ne démarre pas : maintenir **BOOT**, appuyer sur **RST**,
+  relâcher BOOT, puis relancer l'upload.
 
 ## Vérification
 

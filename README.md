@@ -1,19 +1,19 @@
 # RTS Somfy Controller
 
-Contrôle de **4 volets roulants Somfy RTS** (433,42 MHz) avec un **Arduino Nano
-33 BLE Sense Rev2** (nRF52840) et un module radio **EBYTE E07-M1101D** (CC1101).
+Contrôle de **4 volets roulants Somfy RTS** (433,42 MHz) avec un **ESP32-S3-WROOM**
+et un module radio **EBYTE E07-M1101D** (CC1101).
 
 Le firmware émule jusqu'à 4 télécommandes Somfy indépendantes (une par volet),
-avec gestion des *rolling codes* stockés dans la flash interne. La phase
-actuelle est le **test de la chaîne radio** via des commandes tapées dans le
-moniteur série ; l'intégration à Home Assistant (sur Raspberry Pi) viendra
-ensuite — voir [docs/ROADMAP.md](docs/ROADMAP.md).
+avec gestion des *rolling codes* persistés en NVS. La phase actuelle est le
+**test de la chaîne radio** via des commandes tapées dans le moniteur série ;
+l'intégration à Home Assistant (sur Raspberry Pi) se fera ensuite en **MQTT
+via le WiFi** de l'ESP32 — voir [docs/ROADMAP.md](docs/ROADMAP.md).
 
 ## Matériel
 
 | Composant | Rôle |
 |---|---|
-| Arduino Nano 33 BLE Sense Rev2 (nRF52840) | Microcontrôleur |
+| ESP32-S3-WROOM (carte type DevKitC-1) | Microcontrôleur (WiFi intégré) |
 | EBYTE E07-M1101D (CC1101) + antenne 433 MHz | Émetteur radio |
 | Fils Dupont / breadboard | Câblage |
 
@@ -53,48 +53,41 @@ pio device monitor
   compteur qui s'incrémente à chaque envoi.
 - Le CC1101 est configuré en **mode série asynchrone** : la trame RTS est
   générée en bit-bang sur la broche GDO0 pendant que la radio émet.
-- Les rolling codes sont **persistés dans la flash interne** du nRF52840
-  (zone dédiée, voir `include/config.h`), car cette puce n'a pas d'EEPROM.
+- Les rolling codes sont **persistés en NVS** ; un reflashage du firmware ne
+  les efface pas (un effacement complet de la flash, si).
 
 ## Structure du projet
 
 ```
 ├── include/
-│   ├── config.h                  # Broches, fréquence, adresses des volets
-│   ├── CC1101.h                  # Pilote CC1101 minimal (maison)
-│   └── FlashRollingCodeStorage.h # Rolling codes en flash interne (mbed TDBStore)
+│   ├── config.h     # Broches, fréquence, adresses des volets, clés NVS
+│   └── CC1101.h     # Pilote CC1101 minimal (maison)
 ├── src/
-│   ├── main.cpp                  # CLI série + orchestration
-│   ├── CC1101.cpp
-│   └── FlashRollingCodeStorage.cpp
-├── lib/
-│   └── Somfy_Remote_Lib/         # Protocole RTS vendorisé (Apache-2.0, voir son README)
+│   ├── main.cpp     # CLI série + orchestration
+│   └── CC1101.cpp
 ├── docs/
-│   ├── HARDWARE.md               # Câblage E07-M1101D <-> Nano 33 BLE
-│   ├── PAIRING.md                # Procédure d'appairage des volets
-│   └── ROADMAP.md                # Étapes suivantes (Home Assistant…)
+│   ├── HARDWARE.md  # Câblage E07-M1101D <-> ESP32-S3
+│   ├── PAIRING.md   # Procédure d'appairage des volets
+│   └── ROADMAP.md   # Étapes suivantes (Home Assistant en MQTT…)
 └── platformio.ini
 ```
 
-## Pourquoi aucune dépendance externe ?
+## Choix techniques
 
-Les librairies Arduino habituelles pour ce montage ne fonctionnent pas sur le
-cœur Arduino mbed du Nano 33 BLE :
-
-- `SmartRC-CC1101-Driver-Lib` ne déclare que les plateformes AVR/ESP → remplacée
-  par un pilote minimal écrit pour ce projet ([src/CC1101.cpp](src/CC1101.cpp)) ;
-- `Somfy_Remote_Lib` n'émettait aucun signal hors ESP/AVR et dépend d'EEPROM.h →
-  vendorisée et corrigée dans [lib/Somfy_Remote_Lib/](lib/Somfy_Remote_Lib/).
+- **Pilote CC1101 maison** ([src/CC1101.cpp](src/CC1101.cpp)) plutôt qu'une
+  librairie générique : Somfy RTS n'a besoin que d'une configuration OOK fixe
+  en mode série asynchrone. ~150 lignes, registres documentés du datasheet,
+  aucune dépendance.
+- **[Somfy_Remote_Lib](https://github.com/Legion2/Somfy_Remote_Lib)** (Legion2)
+  pour le protocole RTS et le stockage NVS des rolling codes : librairie de
+  référence, native ESP32.
 
 ## Avertissements
 
 - N'utilisez ce projet que sur **vos propres équipements**.
-- Après appairage, ne réinitialisez pas la zone flash des rolling codes et ne
-  changez pas les adresses dans `config.h`, sinon il faudra ré-appairer.
+- Après appairage, ne changez pas les adresses dans `config.h` et n'effacez
+  pas complètement la flash (`pio run -t erase`), sinon il faudra ré-appairer.
 
 ## Licence
 
-Code du projet sous licence [MIT](LICENSE). Le sous-répertoire
-`lib/Somfy_Remote_Lib/` est un extrait de
-[Legion2/Somfy_Remote_Lib](https://github.com/Legion2/Somfy_Remote_Lib) sous
-licence Apache-2.0.
+[MIT](LICENSE).

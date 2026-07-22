@@ -27,11 +27,10 @@ on appairerait une télécommande Somfy supplémentaire.
 - **Un seul volet à la fois** : le mode programmation ne doit être actif que
   sur le moteur visé, sinon plusieurs volets pourraient enregistrer la
   télécommande.
-- Les rolling codes sont stockés dans une zone dédiée de la **flash interne**
-  (voir `FLASH_KV_ADDRESS` dans `config.h`). Reflasher le firmware **ne les
-  efface pas**.
-- En revanche, un **effacement complet de la puce** (full chip erase) ou un
-  changement d'adresse dans `config.h` désynchronise la télécommande
+- Les rolling codes sont stockés en **NVS** (partition flash dédiée de
+  l'ESP32). Reflasher le firmware **ne les efface pas**.
+- En revanche, un **effacement complet de la flash** (`pio run -t erase`) ou
+  un changement d'adresse dans `config.h` désynchronise la télécommande
   virtuelle → il faudra ré-appairer (même procédure).
 - Pour **supprimer** une télécommande virtuelle d'un moteur : même procédure
   qu'un ajout (PROG sur une télécommande déjà appairée, puis `<n>p`) — le
