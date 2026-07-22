@@ -62,6 +62,46 @@ MQTT) ou en ligne de commande, sans toucher au câble USB :
 mosquitto_pub -h 192.168.1.10 -u somfy -P '...' -t somfy_rts/volet1/set -m OPEN
 ```
 
+## Exemples d'automatisations (mode vacances)
+
+Tout se fait dans l'interface (Paramètres → Automatisations et scènes), sans
+YAML. Les équivalents YAML ci-dessous servent de référence — adaptez les
+identifiants d'entités aux vôtres (visibles dans Paramètres → Appareils et
+services → Entités, ex. `cover.volets_general`).
+
+**1. L'interrupteur « Mode vacances »** — Paramètres → Appareils et
+services → onglet *Entrées* → *Créer une entrée* → **Bouton à bascule**,
+nom « Mode vacances ». Il apparaît dans l'app : activez-le en partant.
+
+**2. Fermer tous les volets à 21 h en votre absence :**
+
+```yaml
+alias: "Vacances : fermeture du soir"
+triggers:
+  - trigger: time
+    at: "21:00:00"
+conditions:
+  - condition: state
+    entity_id: input_boolean.mode_vacances
+    state: "on"
+actions:
+  # délai aléatoire 0-30 min : simulation de présence plus crédible
+  - delay:
+      minutes: "{{ range(0, 30) | random }}"
+  - action: cover.close_cover
+    target:
+      entity_id: cover.volets_general
+```
+
+**3. Tout ouvrir à 8 h :** même chose avec `at: "08:00:00"` et
+`cover.open_cover`.
+
+**Variante sans interrupteur manuel** : l'app Companion gère la
+géolocalisation — remplacez la condition par « personne à la maison »
+(`condition: state`, `entity_id: zone.home`, `state: "0"`) pour que la
+fermeture/ouverture automatique s'active seule dès que tout le monde est
+parti.
+
 ## Dépannage
 
 | Symptôme | Piste |
