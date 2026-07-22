@@ -82,6 +82,7 @@ Sans `secrets.h`, le firmware compile en mode **CLI série uniquement**.
 │   ├── HARDWARE.md         # Câblage E07-M1101D <-> ESP32-S3
 │   ├── PAIRING.md          # Appairage des volets et de la générale
 │   ├── HOME_ASSISTANT.md   # Intégration Home Assistant (MQTT)
+│   ├── RASPBERRY.md        # Installation du Pi (HA + Mosquitto en Docker)
 │   └── ROADMAP.md          # Feuille de route
 └── platformio.ini
 ```

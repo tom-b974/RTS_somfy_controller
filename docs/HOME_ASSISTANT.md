@@ -6,13 +6,18 @@ sans rien écrire dans `configuration.yaml`.
 
 ## Prérequis (côté Raspberry Pi)
 
-1. Home Assistant opérationnel.
-2. Broker MQTT : add-on **Mosquitto broker** installé et démarré
-   (Paramètres → Modules complémentaires).
-3. Intégration **MQTT** active (Paramètres → Appareils et services — elle se
-   propose en général toute seule quand Mosquitto tourne).
-4. Un utilisateur pour l'ESP32 : le plus simple est de créer un utilisateur
-   Home Assistant dédié (ex. `somfy`) — Mosquitto accepte les comptes HA.
+Installation complète du Pi (Raspberry Pi OS + Docker, Home Assistant et
+Mosquitto en conteneurs, utilisateur MQTT) : voir **[RASPBERRY.md](RASPBERRY.md)**.
+
+En résumé, il faut :
+
+1. Home Assistant opérationnel ;
+2. un broker **Mosquitto** qui écoute sur le port 1883 ;
+3. l'intégration **MQTT** de HA configurée vers ce broker ;
+4. un utilisateur MQTT pour l'ESP32 (ex. `somfy`).
+
+> Si vous utilisez plutôt Home Assistant OS (Pi dédié, sans SSH complet) :
+> add-on « Mosquitto broker » + un utilisateur HA dédié font la même chose.
 
 ## Configuration du firmware
 
