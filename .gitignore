@@ -1,0 +1,10 @@
+# PlatformIO
+.pio/
+
+# VSCode (on garde extensions.json si ajouté volontairement)
+.vscode/*
+!.vscode/extensions.json
+
+# OS
+.DS_Store
+Thumbs.db

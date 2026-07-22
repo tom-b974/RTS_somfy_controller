@@ -1,0 +1,10 @@
+{
+  "name": "Somfy_Remote_Lib",
+  "version": "0.4.1-vendored",
+  "description": "Protocole Somfy RTS — sous-ensemble vendorisé de Legion2/Somfy_Remote_Lib, adapté au nRF52840 (voir README.md)",
+  "license": "Apache-2.0",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/Legion2/Somfy_Remote_Lib.git"
+  }
+}
