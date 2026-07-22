@@ -42,25 +42,48 @@ void showRadioStatusLed() {
   }
 }
 
-NVSRollingCodeStorage *rollingCodeStorages[SHUTTER_COUNT];
-SomfyRemote *remotes[SHUTTER_COUNT];
+// Canaux : 0..SHUTTER_COUNT-1 = volets 1 à 4, GROUP_INDEX = télécommande
+// générale (canal « 0 » de la CLI, à appairer sur tous les moteurs).
+constexpr size_t REMOTE_COUNT = SHUTTER_COUNT + 1;
+constexpr size_t GROUP_INDEX = SHUTTER_COUNT;
+
+NVSRollingCodeStorage *rollingCodeStorages[REMOTE_COUNT];
+SomfyRemote *remotes[REMOTE_COUNT];
 String inputLine;
 unsigned long lastRadioPoll = 0;
 uint8_t radioMissCount = 0;
+
+uint32_t remoteAddress(size_t index) {
+  return index == GROUP_INDEX ? GROUP_REMOTE_ADDRESS : REMOTE_ADDRESSES[index];
+}
+
+const char *remoteNvsKey(size_t index) {
+  return index == GROUP_INDEX ? GROUP_NVS_KEY : NVS_KEYS[index];
+}
+
+void printRemoteName(size_t index) {
+  if (index == GROUP_INDEX) {
+    Serial.print(F("General (tous les volets)"));
+  } else {
+    Serial.print(F("Volet "));
+    Serial.print(index + 1);
+  }
+}
 
 void printHelp() {
   Serial.println();
   Serial.println(F("=== RTS Somfy Controller ==="));
   Serial.println(F("Commandes (valider par Entree) :"));
-  Serial.println(F("  <volet><action>   avec volet = 1 a 4"));
+  Serial.println(F("  <canal><action>   canal = 1 a 4, ou 0 = general (tous)"));
   Serial.println(F("     u = monter (Up)"));
   Serial.println(F("     d = descendre (Down)"));
-  Serial.println(F("     s = stop / position favorite (My)"));
+  Serial.println(F("     s = bouton My : stop si en mouvement,"));
+  Serial.println(F("         position favorite si a l'arret"));
   Serial.println(F("     p = appairage (Prog) — voir docs/PAIRING.md"));
   Serial.println(F("  check  : verifier la liaison SPI avec le CC1101"));
   Serial.println(F("  status : etat radio + adresses + rolling codes"));
   Serial.println(F("  help   : afficher cette aide"));
-  Serial.println(F("Exemples : 1u, 2d, 3s, 4p"));
+  Serial.println(F("Exemples : 1u, 2d, 3s, 4p, 0d (tous en bas)"));
   Serial.println(F("NB : RTS est unidirectionnel, le seul accuse de reception"));
   Serial.println(F("     possible est le mouvement du volet."));
   Serial.println();
@@ -69,11 +92,11 @@ void printHelp() {
 // Lit (sans le consommer) le prochain rolling code stocke en NVS.
 // Il doit s'incrementer a chaque envoi et survivre aux reboots ;
 // sinon, la persistance NVS est en cause.
-uint16_t peekNextRollingCode(size_t shutterIndex) {
+uint16_t peekNextRollingCode(size_t index) {
   Preferences prefs;
   uint16_t code = 0;  // 0 = cle pas encore creee (premier envoi a venir)
   if (prefs.begin(NVS_NAMESPACE, /*readOnly=*/true)) {
-    code = prefs.getUShort(NVS_KEYS[shutterIndex], code);
+    code = prefs.getUShort(remoteNvsKey(index), code);
     prefs.end();
   }
   return code;
@@ -93,7 +116,7 @@ bool checkRadio() {
   return radioOk;
 }
 
-void transmit(size_t shutterIndex, Command command, const char *label) {
+void transmit(size_t index, Command command, const char *label) {
   // Controle SPI juste avant d'emettre : si le CC1101 ne repond plus,
   // la trame ne partirait pas — autant le dire clairement.
   radioOk = radio.isConnected();
@@ -104,18 +127,17 @@ void transmit(size_t shutterIndex, Command command, const char *label) {
                      " tapez 'check'."));
   }
 
-  Serial.print(F("Volet "));
-  Serial.print(shutterIndex + 1);
+  printRemoteName(index);
   Serial.print(F(" -> "));
   Serial.print(label);
   Serial.print(F(" | telecommande 0x"));
-  Serial.print(REMOTE_ADDRESSES[shutterIndex], HEX);
+  Serial.print(remoteAddress(index), HEX);
   Serial.print(F(" | rolling code "));
-  Serial.println(peekNextRollingCode(shutterIndex));
+  Serial.println(peekNextRollingCode(index));
 
   digitalWrite(PIN_CC1101_GDO0, LOW);
   radio.setTx();
-  remotes[shutterIndex]->sendCommand(command);
+  remotes[index]->sendCommand(command);
   radio.setIdle();
   digitalWrite(PIN_CC1101_GDO0, LOW);
 
@@ -137,11 +159,10 @@ void printStatus() {
   } else {
     Serial.println(F("Radio : CC1101 INTROUVABLE (verifier le cablage SPI)"));
   }
-  for (size_t i = 0; i < SHUTTER_COUNT; i++) {
-    Serial.print(F("Volet "));
-    Serial.print(i + 1);
+  for (size_t i = 0; i < REMOTE_COUNT; i++) {
+    printRemoteName(i);
     Serial.print(F(" : telecommande 0x"));
-    Serial.print(REMOTE_ADDRESSES[i], HEX);
+    Serial.print(remoteAddress(i), HEX);
     Serial.print(F(", prochain rolling code "));
     Serial.println(peekNextRollingCode(i));
   }
@@ -168,9 +189,10 @@ void handleLine(String line) {
     return;
   }
 
-  if (line.length() == 2 && line[0] >= '1' &&
+  if (line.length() == 2 && line[0] >= '0' &&
       line[0] < static_cast<char>('1' + SHUTTER_COUNT)) {
-    const size_t index = static_cast<size_t>(line[0] - '1');
+    const size_t index =
+        (line[0] == '0') ? GROUP_INDEX : static_cast<size_t>(line[0] - '1');
     switch (line[1]) {
       case 'u':
         transmit(index, Command::Up, "MONTEE");
@@ -209,9 +231,10 @@ void setup() {
     prefs.end();
   }
 
-  for (size_t i = 0; i < SHUTTER_COUNT; i++) {
-    rollingCodeStorages[i] = new NVSRollingCodeStorage(NVS_NAMESPACE, NVS_KEYS[i]);
-    remotes[i] = new SomfyRemote(PIN_CC1101_GDO0, REMOTE_ADDRESSES[i],
+  for (size_t i = 0; i < REMOTE_COUNT; i++) {
+    rollingCodeStorages[i] =
+        new NVSRollingCodeStorage(NVS_NAMESPACE, remoteNvsKey(i));
+    remotes[i] = new SomfyRemote(PIN_CC1101_GDO0, remoteAddress(i),
                                  rollingCodeStorages[i]);
     remotes[i]->setup();  // GDO0 en sortie, niveau bas
   }

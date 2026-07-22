@@ -41,9 +41,11 @@ pio device monitor
 |---|---|
 | `1u` … `4u` | Monter le volet 1 à 4 |
 | `1d` … `4d` | Descendre le volet 1 à 4 |
-| `1s` … `4s` | Stop / position favorite (bouton « My ») |
+| `1s` … `4s` | Bouton « My » : stop si en mouvement, position favorite à l'arrêt |
 | `1p` … `4p` | Appairage (bouton « Prog ») — voir [docs/PAIRING.md](docs/PAIRING.md) |
+| `0u` / `0d` / `0s` / `0p` | Télécommande **générale** : tous les volets à la fois |
 | `check` | Vérifier la liaison SPI avec le CC1101 |
+| `status` | État radio + adresses + rolling codes |
 | `help` | Afficher l'aide |
 
 ## Fonctionnement

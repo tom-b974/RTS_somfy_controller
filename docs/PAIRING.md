@@ -22,6 +22,31 @@ on appairerait une télécommande Somfy supplémentaire.
 3. Le volet refait un bref **va-et-vient** : l'appairage est confirmé.
 4. Testez : `1u` (monter), `1d` (descendre), `1s` (stop).
 
+## Appairer la télécommande générale (canal 0)
+
+Le firmware embarque une 5ᵉ télécommande virtuelle « générale » (`0u`/`0d`/`0s`),
+équivalente à une télécommande générale physique : il faut l'enregistrer sur
+**chacun des 4 moteurs**, un par un. Pour chaque volet N (déjà appairé à son
+canal N) :
+
+1. `Np` → le volet fait un va-et-vient : le moteur ouvre le mode
+   programmation (le canal N est une télécommande qu'il connaît déjà).
+2. `0p` dans les 2 minutes → deuxième va-et-vient : la générale est
+   enregistrée sur ce moteur.
+3. Si l'étape 1 ne produit pas de va-et-vient, utilisez à la place l'appui
+   long (~3 s) sur **PROG** de la télécommande physique du volet, puis `0p`.
+
+Répétez pour les volets 2, 3 et 4, puis testez : `0d` → **tous** les volets
+appairés à la générale descendent d'une seule trame.
+
+## Position favorite (bouton My)
+
+Le bouton **My** (commande `s`) a deux effets selon l'état du volet :
+**stop** s'il est en mouvement, aller à la **position favorite** s'il est à
+l'arrêt. Pour (ré)enregistrer la position favorite : amenez le volet à la
+hauteur voulue, puis **appui long (~5 s) sur My** de la télécommande physique
+jusqu'au va-et-vient.
+
 ## Notes importantes
 
 - **Un seul volet à la fois** : le mode programmation ne doit être actif que

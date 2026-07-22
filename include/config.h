@@ -42,6 +42,12 @@ constexpr uint32_t REMOTE_ADDRESSES[SHUTTER_COUNT] = {
     0x17A004,  // Volet 4
 };
 
+// Télécommande virtuelle « générale » (canal 0 de la CLI) : une 5e
+// télécommande à appairer sur chacun des 4 moteurs pour piloter tous
+// les volets d'une seule trame, comme une télécommande générale
+// physique. Mêmes règles d'unicité et de stabilité que ci-dessus.
+constexpr uint32_t GROUP_REMOTE_ADDRESS = 0x17A005;
+
 // Les rolling codes sont persistés en NVS (partition flash dédiée de
 // l'ESP32). Un reflashage du firmware ne les efface pas ; un effacement
 // complet (`pio run -t erase`) oui -> ré-appairage nécessaire.
@@ -52,6 +58,7 @@ constexpr const char *NVS_KEYS[SHUTTER_COUNT] = {
     "volet3",
     "volet4",
 };
+constexpr const char *GROUP_NVS_KEY = "general";
 
 // ============================================================
 // LED RGB embarquée (WS2812) — indicateur d'état

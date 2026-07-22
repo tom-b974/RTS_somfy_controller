@@ -17,8 +17,8 @@ Sous Windows, si `pio` n'est pas dans le PATH :
 
 ## Architecture
 
-- `src/main.cpp` — CLI série (`1u`/`2d`/`3s`/`4p`, `check`, `help`) et
-  orchestration.
+- `src/main.cpp` — CLI série (`1u`/`2d`/`3s`/`4p`, canal `0` = télécommande
+  générale, `check`, `status`, `help`) et orchestration.
 - `src/CC1101.cpp` + `include/CC1101.h` — pilote CC1101 minimal **écrit pour
   ce projet** : OOK 433,42 MHz, mode série asynchrone (la trame RTS est
   bit-bangée sur GDO0 pendant que la radio est en TX). Ne pas remplacer par
