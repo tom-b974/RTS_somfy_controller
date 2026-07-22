@@ -54,6 +54,19 @@ constexpr const char *NVS_KEYS[SHUTTER_COUNT] = {
 };
 
 // ============================================================
+// LED RGB embarquée (WS2812) — indicateur d'état
+//   vert  = CC1101 détecté (SPI OK)
+//   rouge = CC1101 muet (SPI déconnecté)
+//   flash bleu = trame RTS envoyée
+// GPIO48 sur les premières révisions de l'ESP32-S3-DevKitC-1,
+// GPIO38 sur les révisions récentes et la plupart des clones.
+// Si la LED reste sur sa couleur aléatoire de boot, essayez 38.
+// Mettre -1 si la carte n'a pas de LED RGB.
+// ============================================================
+
+constexpr int8_t PIN_RGB_LED = 38;
+
+// ============================================================
 // Divers
 // ============================================================
 

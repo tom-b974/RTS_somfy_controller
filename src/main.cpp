@@ -11,6 +11,7 @@
 
 #include <Arduino.h>
 #include <NVSRollingCodeStorage.h>
+#include <Preferences.h>
 #include <SomfyRemote.h>
 
 #include "CC1101.h"
@@ -20,9 +21,32 @@ namespace {
 
 CC1101 radio(PIN_CC1101_CSN);
 
+// LED RGB (WS2812) : vert = radio OK, rouge = radio muette, flash bleu
+// à chaque trame émise. Sans pilotage, elle s'allume avec une couleur
+// aléatoire au boot (parasites sur sa ligne de données pendant le boot).
+// Broche configurable dans config.h (GPIO48 ou 38 selon la révision).
+bool radioOk = false;
+
+void setStatusLed(uint8_t r, uint8_t g, uint8_t b) {
+  if (PIN_RGB_LED >= 0) {
+    neopixelWrite(static_cast<uint8_t>(PIN_RGB_LED), r, g, b);
+  }
+}
+
+// Ré-affiche l'état courant de la radio (après un flash d'activité)
+void showRadioStatusLed() {
+  if (radioOk) {
+    setStatusLed(0, 16, 0);  // vert : SPI OK
+  } else {
+    setStatusLed(24, 0, 0);  // rouge : CC1101 muet
+  }
+}
+
 NVSRollingCodeStorage *rollingCodeStorages[SHUTTER_COUNT];
 SomfyRemote *remotes[SHUTTER_COUNT];
 String inputLine;
+unsigned long lastRadioPoll = 0;
+uint8_t radioMissCount = 0;
 
 void printHelp() {
   Serial.println();
@@ -33,32 +57,61 @@ void printHelp() {
   Serial.println(F("     d = descendre (Down)"));
   Serial.println(F("     s = stop / position favorite (My)"));
   Serial.println(F("     p = appairage (Prog) — voir docs/PAIRING.md"));
-  Serial.println(F("  check : verifier la liaison SPI avec le CC1101"));
-  Serial.println(F("  help  : afficher cette aide"));
+  Serial.println(F("  check  : verifier la liaison SPI avec le CC1101"));
+  Serial.println(F("  status : etat radio + adresses + rolling codes"));
+  Serial.println(F("  help   : afficher cette aide"));
   Serial.println(F("Exemples : 1u, 2d, 3s, 4p"));
+  Serial.println(F("NB : RTS est unidirectionnel, le seul accuse de reception"));
+  Serial.println(F("     possible est le mouvement du volet."));
   Serial.println();
 }
 
+// Lit (sans le consommer) le prochain rolling code stocke en NVS.
+// Il doit s'incrementer a chaque envoi et survivre aux reboots ;
+// sinon, la persistance NVS est en cause.
+uint16_t peekNextRollingCode(size_t shutterIndex) {
+  Preferences prefs;
+  uint16_t code = 0;  // 0 = cle pas encore creee (premier envoi a venir)
+  if (prefs.begin(NVS_NAMESPACE, /*readOnly=*/true)) {
+    code = prefs.getUShort(NVS_KEYS[shutterIndex], code);
+    prefs.end();
+  }
+  return code;
+}
+
 bool checkRadio() {
-  if (radio.isConnected()) {
+  radioOk = radio.isConnected();
+  if (radioOk) {
     Serial.print(F("[OK] CC1101 detecte (VERSION = 0x"));
     Serial.print(radio.version(), HEX);
     Serial.println(F("), liaison SPI fonctionnelle."));
-    return true;
+  } else {
+    Serial.println(F("[ERREUR] CC1101 introuvable ! Verifiez le cablage SPI"
+                     " (SCK/MISO/MOSI/CSN) et l'alimentation 3,3 V."));
   }
-  Serial.println(F("[ERREUR] CC1101 introuvable ! Verifiez le cablage SPI"
-                   " (SCK/MISO/MOSI/CSN) et l'alimentation 3,3 V."));
-  return false;
+  showRadioStatusLed();
+  return radioOk;
 }
 
 void transmit(size_t shutterIndex, Command command, const char *label) {
+  // Controle SPI juste avant d'emettre : si le CC1101 ne repond plus,
+  // la trame ne partirait pas — autant le dire clairement.
+  radioOk = radio.isConnected();
+  showRadioStatusLed();
+  if (!radioOk) {
+    Serial.println(F("[ATTENTION] CC1101 muet au moment de l'envoi : la trame"
+                     " ne partira probablement pas ! Verifiez le cablage puis"
+                     " tapez 'check'."));
+  }
+
   Serial.print(F("Volet "));
   Serial.print(shutterIndex + 1);
   Serial.print(F(" -> "));
   Serial.print(label);
-  Serial.print(F(" (telecommande 0x"));
+  Serial.print(F(" | telecommande 0x"));
   Serial.print(REMOTE_ADDRESSES[shutterIndex], HEX);
-  Serial.println(F(")"));
+  Serial.print(F(" | rolling code "));
+  Serial.println(peekNextRollingCode(shutterIndex));
 
   digitalWrite(PIN_CC1101_GDO0, LOW);
   radio.setTx();
@@ -67,6 +120,32 @@ void transmit(size_t shutterIndex, Command command, const char *label) {
   digitalWrite(PIN_CC1101_GDO0, LOW);
 
   Serial.println(F("Trame envoyee."));
+  setStatusLed(0, 0, 32);  // flash bleu : trame partie
+  delay(80);
+  showRadioStatusLed();
+}
+
+void printStatus() {
+  Serial.println();
+  Serial.println(F("--- Etat ---"));
+  if (radio.isConnected()) {
+    Serial.print(F("Radio : CC1101 OK (VERSION = 0x"));
+    Serial.print(radio.version(), HEX);
+    Serial.print(F("), "));
+    Serial.print(CC1101_FREQUENCY_MHZ, 2);
+    Serial.println(F(" MHz"));
+  } else {
+    Serial.println(F("Radio : CC1101 INTROUVABLE (verifier le cablage SPI)"));
+  }
+  for (size_t i = 0; i < SHUTTER_COUNT; i++) {
+    Serial.print(F("Volet "));
+    Serial.print(i + 1);
+    Serial.print(F(" : telecommande 0x"));
+    Serial.print(REMOTE_ADDRESSES[i], HEX);
+    Serial.print(F(", prochain rolling code "));
+    Serial.println(peekNextRollingCode(i));
+  }
+  Serial.println();
 }
 
 void handleLine(String line) {
@@ -82,6 +161,10 @@ void handleLine(String line) {
   }
   if (line == "check") {
     checkRadio();
+    return;
+  }
+  if (line == "status") {
+    printStatus();
     return;
   }
 
@@ -116,6 +199,16 @@ void setup() {
   Serial.begin(SERIAL_BAUD);
   delay(500);  // laisse le temps au port série de s'établir
 
+  setStatusLed(0, 0, 0);  // éteint la couleur aléatoire du boot
+
+  // Crée l'espace NVS s'il n'existe pas encore, pour que les lectures
+  // de peekNextRollingCode ne loguent pas "nvs_open failed: NOT_FOUND".
+  {
+    Preferences prefs;
+    prefs.begin(NVS_NAMESPACE, /*readOnly=*/false);
+    prefs.end();
+  }
+
   for (size_t i = 0; i < SHUTTER_COUNT; i++) {
     rollingCodeStorages[i] = new NVSRollingCodeStorage(NVS_NAMESPACE, NVS_KEYS[i]);
     remotes[i] = new SomfyRemote(PIN_CC1101_GDO0, REMOTE_ADDRESSES[i],
@@ -141,6 +234,27 @@ void loop() {
       }
     } else {
       inputLine += c;
+    }
+  }
+
+  // Surveillance continue de la liaison SPI : la LED suit l'état en
+  // temps reel (vert/rouge) — pratique pour traquer un faux contact
+  // en remuant les fils un par un. Log uniquement aux changements.
+  // Anti-rebond : 3 échecs consécutifs (~1,5 s) avant de déclarer la
+  // radio perdue, un seul succès pour la déclarer de retour.
+  if (millis() - lastRadioPoll >= 500) {
+    lastRadioPoll = millis();
+    if (radio.isConnected()) {
+      radioMissCount = 0;
+    } else if (radioMissCount < 3) {
+      radioMissCount++;
+    }
+    const bool okDebounced = (radioMissCount < 3);
+    if (okDebounced != radioOk) {
+      radioOk = okDebounced;
+      showRadioStatusLed();
+      Serial.println(radioOk ? F("[INFO] CC1101 de retour (SPI OK).")
+                             : F("[INFO] CC1101 perdu (SPI muet) !"));
     }
   }
 }

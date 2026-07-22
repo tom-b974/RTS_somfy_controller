@@ -44,3 +44,17 @@ on appairerait une télécommande Somfy supplémentaire.
 | Réaction un jour sur deux | Rolling code désynchronisé : ré-appairer le volet |
 | `check` en erreur | Problème de câblage SPI, voir [HARDWARE.md](HARDWARE.md) |
 | Volet appairé mais portée très faible | Antenne inadaptée (il faut une antenne 433 MHz) ou alimentation instable |
+
+### Lire les logs
+
+Chaque envoi affiche l'adresse et le **rolling code** utilisés, et la commande
+`status` fait le point (radio + les 4 volets). Deux choses à surveiller :
+
+- le rolling code doit **s'incrémenter à chaque envoi** (`1u` deux fois de
+  suite → codes N puis N+1) — sinon l'écriture NVS échoue ;
+- il doit **survivre à un reboot** (notez la valeur via `status`, appuyez sur
+  RST, revérifiez) — s'il repart à zéro, rien n'est persisté et le volet se
+  désynchronisera.
+
+Un message `[ATTENTION] CC1101 muet...` avant un envoi signifie que la trame
+n'est probablement pas partie du tout (câblage SPI à revoir).

@@ -27,8 +27,11 @@ constexpr uint8_t STROBE_SIDLE = 0x36;
 constexpr uint8_t READ_BIT  = 0x80;
 constexpr uint8_t BURST_BIT = 0x40;
 
-// 4 MHz : sous la limite du CC1101, marge confortable avec des fils volants
-const SPISettings kSpiSettings(4000000, MSBFIRST, SPI_MODE0);
+// 1 MHz : le CC1101 accepte bien plus, mais avec des fils Dupont la
+// marge d'intégrité du signal est faible — à 4 MHz on a observé des
+// lectures corrompues (registre VERSION différent à chaque boot).
+// Le SPI ne sert qu'à la configuration : la vitesse est sans enjeu.
+const SPISettings kSpiSettings(1000000, MSBFIRST, SPI_MODE0);
 
 }  // namespace
 

@@ -40,7 +40,9 @@ broches côté ESP32 sont configurables dans
 - **Antenne obligatoire** avant toute émission (antenne 433 MHz sur le
   connecteur SMA) : émettre sans antenne peut endommager l'étage de sortie et
   la portée serait quasi nulle.
-- Gardez les fils SPI **courts** (< 15 cm) : le bus tourne à 4 MHz.
+- Gardez les fils SPI **courts** (< 15 cm) et bien enfoncés. Symptôme typique
+  d'un câblage limite : le registre `VERSION` change d'une lecture à l'autre
+  (ex. 0x1E puis 0x1B) — une puce saine renvoie toujours la même valeur.
 - Évitez de déplacer le câblage vers les broches de *strapping* de l'ESP32-S3
   (GPIO0, GPIO3, GPIO45, GPIO46) ou vers les broches réservées à la flash/PSRAM
   (GPIO26 à GPIO37 selon les modules).
