@@ -1,24 +1,26 @@
 # Feuille de route
 
-## Phase 1 — Test de la chaîne radio ✅ (en cours)
+## Phase 1 — Test de la chaîne radio ✅
 
 - [x] Pilote CC1101 minimal (OOK 433,42 MHz, mode série asynchrone)
 - [x] Protocole Somfy RTS (Somfy_Remote_Lib) + rolling codes en NVS
 - [x] CLI série : monter / descendre / stop / appairage pour 4 volets
-- [ ] Validation sur les 4 volets réels (appairage + commandes)
+- [x] Télécommande générale virtuelle (canal 0, tous les volets)
+- [x] Chaîne validée sur volet réel (volet 1 appairé et piloté, 22/07/2026)
+- [ ] Appairage des volets 2-4 + de la générale sur les 4 moteurs
 
-## Phase 2 — Intégration Home Assistant (MQTT en WiFi)
+## Phase 2 — Intégration Home Assistant (MQTT en WiFi) 🚧
 
-Home Assistant tournera sur un **Raspberry Pi**. L'ESP32-S3 a le WiFi
-intégré : il se connectera **directement en MQTT** au broker du Pi, sans
-passerelle intermédiaire.
+Home Assistant tourne sur un **Raspberry Pi**. L'ESP32-S3 se connecte
+**directement en MQTT** au broker du Pi — voir
+[HOME_ASSISTANT.md](HOME_ASSISTANT.md).
 
-- [ ] Connexion WiFi (identifiants dans un fichier `secrets` non versionné)
-- [ ] Client MQTT vers le broker Mosquitto du Raspberry Pi
-- [ ] **Découverte MQTT Home Assistant** (`homeassistant/cover/...`) : les
-      4 volets apparaissent automatiquement comme entités `cover`
-      (open / close / stop)
-- [ ] Disponibilité (LWT) et reconnexion automatique
+- [x] Connexion WiFi (identifiants dans `include/secrets.h` non versionné)
+- [x] Client MQTT vers le broker Mosquitto (reconnexion auto, non bloquant)
+- [x] **Découverte MQTT Home Assistant** : 5 entités `cover` (4 volets +
+      générale) regroupées dans un appareil
+- [x] Disponibilité (LWT online/offline)
+- [ ] Validation de bout en bout avec Home Assistant sur le Raspberry Pi
 - [ ] Position estimée par temps de course (optionnel — RTS est
       unidirectionnel, le moteur ne renvoie jamais son état)
 

@@ -3,11 +3,14 @@
 Contrôle de **4 volets roulants Somfy RTS** (433,42 MHz) avec un **ESP32-S3-WROOM**
 et un module radio **EBYTE E07-M1101D** (CC1101).
 
-Le firmware émule jusqu'à 4 télécommandes Somfy indépendantes (une par volet),
-avec gestion des *rolling codes* persistés en NVS. La phase actuelle est le
-**test de la chaîne radio** via des commandes tapées dans le moniteur série ;
-l'intégration à Home Assistant (sur Raspberry Pi) se fera ensuite en **MQTT
-via le WiFi** de l'ESP32 — voir [docs/ROADMAP.md](docs/ROADMAP.md).
+Le firmware émule 5 télécommandes Somfy : une par volet plus une
+**générale** (tous les volets), avec *rolling codes* persistés en NVS.
+Deux interfaces en parallèle :
+
+- une **CLI série** pour les tests et l'appairage ;
+- **MQTT en WiFi** vers **Home Assistant** (découverte automatique : les
+  volets apparaissent tout seuls comme entités `cover`) — voir
+  [docs/HOME_ASSISTANT.md](docs/HOME_ASSISTANT.md).
 
 ## Matériel
 
@@ -25,6 +28,9 @@ Prérequis : [VSCode](https://code.visualstudio.com/) avec l'extension
 [PlatformIO](https://platformio.org/) (ou PlatformIO Core en CLI).
 
 ```sh
+# (Optionnel — pour Home Assistant) créer sa copie locale des identifiants
+cp include/secrets.example.h include/secrets.h   # puis renseigner WiFi + MQTT
+
 # Compiler
 pio run
 
@@ -34,6 +40,8 @@ pio run -t upload
 # Ouvrir le moniteur série (115200 bauds)
 pio device monitor
 ```
+
+Sans `secrets.h`, le firmware compile en mode **CLI série uniquement**.
 
 ### Commandes série
 
@@ -62,15 +70,19 @@ pio device monitor
 
 ```
 ├── include/
-│   ├── config.h     # Broches, fréquence, adresses des volets, clés NVS
-│   └── CC1101.h     # Pilote CC1101 minimal (maison)
+│   ├── config.h            # Broches, fréquence, canaux, topics MQTT
+│   ├── CC1101.h            # Pilote CC1101 minimal (maison)
+│   ├── HaMqtt.h            # Interface WiFi/MQTT/Home Assistant
+│   └── secrets.example.h   # Modèle d'identifiants (copier vers secrets.h)
 ├── src/
-│   ├── main.cpp     # CLI série + orchestration
-│   └── CC1101.cpp
+│   ├── main.cpp            # CLI série + orchestration
+│   ├── CC1101.cpp
+│   └── HaMqtt.cpp          # WiFi, MQTT, découverte HA, LWT
 ├── docs/
-│   ├── HARDWARE.md  # Câblage E07-M1101D <-> ESP32-S3
-│   ├── PAIRING.md   # Procédure d'appairage des volets
-│   └── ROADMAP.md   # Étapes suivantes (Home Assistant en MQTT…)
+│   ├── HARDWARE.md         # Câblage E07-M1101D <-> ESP32-S3
+│   ├── PAIRING.md          # Appairage des volets et de la générale
+│   ├── HOME_ASSISTANT.md   # Intégration Home Assistant (MQTT)
+│   └── ROADMAP.md          # Feuille de route
 └── platformio.ini
 ```
 

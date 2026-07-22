@@ -1,12 +1,12 @@
 /**
  * RTS Somfy Controller — firmware de test RF
  *
- * Pilote jusqu'à 4 volets roulants Somfy RTS (433,42 MHz) avec un
- * ESP32-S3-WROOM et un module E07-M1101D (CC1101), via des commandes
- * tapées dans le moniteur série.
+ * Pilote 4 volets roulants Somfy RTS (433,42 MHz) + une télécommande
+ * générale avec un ESP32-S3-WROOM et un module E07-M1101D (CC1101).
  *
- * Étape 1 du projet : valider la chaîne radio avant l'intégration
- * Home Assistant (voir docs/ROADMAP.md).
+ * Phase 1 (validée) : chaîne radio pilotée par la CLI série.
+ * Phase 2 : WiFi + MQTT + découverte Home Assistant (src/HaMqtt.cpp),
+ * la CLI série restant active en parallèle. Voir docs/ROADMAP.md.
  */
 
 #include <Arduino.h>
@@ -15,6 +15,7 @@
 #include <SomfyRemote.h>
 
 #include "CC1101.h"
+#include "HaMqtt.h"
 #include "config.h"
 
 namespace {
@@ -42,31 +43,26 @@ void showRadioStatusLed() {
   }
 }
 
-// Canaux : 0..SHUTTER_COUNT-1 = volets 1 à 4, GROUP_INDEX = télécommande
-// générale (canal « 0 » de la CLI, à appairer sur tous les moteurs).
-constexpr size_t REMOTE_COUNT = SHUTTER_COUNT + 1;
-constexpr size_t GROUP_INDEX = SHUTTER_COUNT;
-
+// Canaux (définis dans config.h) : 0..SHUTTER_COUNT-1 = volets 1 à 4,
+// GROUP_INDEX = télécommande générale (canal « 0 » de la CLI).
 NVSRollingCodeStorage *rollingCodeStorages[REMOTE_COUNT];
 SomfyRemote *remotes[REMOTE_COUNT];
 String inputLine;
 unsigned long lastRadioPoll = 0;
 uint8_t radioMissCount = 0;
 
-uint32_t remoteAddress(size_t index) {
-  return index == GROUP_INDEX ? GROUP_REMOTE_ADDRESS : REMOTE_ADDRESSES[index];
-}
-
-const char *remoteNvsKey(size_t index) {
-  return index == GROUP_INDEX ? GROUP_NVS_KEY : NVS_KEYS[index];
-}
-
-void printRemoteName(size_t index) {
-  if (index == GROUP_INDEX) {
-    Serial.print(F("General (tous les volets)"));
-  } else {
-    Serial.print(F("Volet "));
-    Serial.print(index + 1);
+const char *commandLabel(Command command) {
+  switch (command) {
+    case Command::Up:
+      return "MONTEE";
+    case Command::Down:
+      return "DESCENTE";
+    case Command::My:
+      return "STOP / position favorite (My)";
+    case Command::Prog:
+      return "PROG (appairage)";
+    default:
+      return "?";
   }
 }
 
@@ -96,7 +92,7 @@ uint16_t peekNextRollingCode(size_t index) {
   Preferences prefs;
   uint16_t code = 0;  // 0 = cle pas encore creee (premier envoi a venir)
   if (prefs.begin(NVS_NAMESPACE, /*readOnly=*/true)) {
-    code = prefs.getUShort(remoteNvsKey(index), code);
+    code = prefs.getUShort(CHANNEL_IDS[index], code);
     prefs.end();
   }
   return code;
@@ -116,7 +112,7 @@ bool checkRadio() {
   return radioOk;
 }
 
-void transmit(size_t index, Command command, const char *label) {
+void transmit(size_t index, Command command) {
   // Controle SPI juste avant d'emettre : si le CC1101 ne repond plus,
   // la trame ne partirait pas — autant le dire clairement.
   radioOk = radio.isConnected();
@@ -127,11 +123,11 @@ void transmit(size_t index, Command command, const char *label) {
                      " tapez 'check'."));
   }
 
-  printRemoteName(index);
+  Serial.print(CHANNEL_NAMES[index]);
   Serial.print(F(" -> "));
-  Serial.print(label);
+  Serial.print(commandLabel(command));
   Serial.print(F(" | telecommande 0x"));
-  Serial.print(remoteAddress(index), HEX);
+  Serial.print(REMOTE_ADDRESSES[index], HEX);
   Serial.print(F(" | rolling code "));
   Serial.println(peekNextRollingCode(index));
 
@@ -159,10 +155,11 @@ void printStatus() {
   } else {
     Serial.println(F("Radio : CC1101 INTROUVABLE (verifier le cablage SPI)"));
   }
+  haMqttPrintStatus();
   for (size_t i = 0; i < REMOTE_COUNT; i++) {
-    printRemoteName(i);
+    Serial.print(CHANNEL_NAMES[i]);
     Serial.print(F(" : telecommande 0x"));
-    Serial.print(remoteAddress(i), HEX);
+    Serial.print(REMOTE_ADDRESSES[i], HEX);
     Serial.print(F(", prochain rolling code "));
     Serial.println(peekNextRollingCode(i));
   }
@@ -195,17 +192,17 @@ void handleLine(String line) {
         (line[0] == '0') ? GROUP_INDEX : static_cast<size_t>(line[0] - '1');
     switch (line[1]) {
       case 'u':
-        transmit(index, Command::Up, "MONTEE");
+        transmit(index, Command::Up);
         return;
       case 'd':
-        transmit(index, Command::Down, "DESCENTE");
+        transmit(index, Command::Down);
         return;
       case 's':
       case 'm':
-        transmit(index, Command::My, "STOP (My)");
+        transmit(index, Command::My);
         return;
       case 'p':
-        transmit(index, Command::Prog, "PROG (appairage)");
+        transmit(index, Command::Prog);
         return;
       default:
         break;
@@ -233,8 +230,8 @@ void setup() {
 
   for (size_t i = 0; i < REMOTE_COUNT; i++) {
     rollingCodeStorages[i] =
-        new NVSRollingCodeStorage(NVS_NAMESPACE, remoteNvsKey(i));
-    remotes[i] = new SomfyRemote(PIN_CC1101_GDO0, remoteAddress(i),
+        new NVSRollingCodeStorage(NVS_NAMESPACE, CHANNEL_IDS[i]);
+    remotes[i] = new SomfyRemote(PIN_CC1101_GDO0, REMOTE_ADDRESSES[i],
                                  rollingCodeStorages[i]);
     remotes[i]->setup();  // GDO0 en sortie, niveau bas
   }
@@ -244,6 +241,7 @@ void setup() {
     Serial.println(F("[ERREUR] Init radio echouee."));
   }
   checkRadio();
+  haMqttSetup(transmit);  // les commandes MQTT passent par transmit()
   printHelp();
 }
 
@@ -280,4 +278,6 @@ void loop() {
                              : F("[INFO] CC1101 perdu (SPI muet) !"));
     }
   }
+
+  haMqttLoop();
 }

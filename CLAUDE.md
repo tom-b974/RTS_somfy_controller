@@ -19,6 +19,10 @@ Sous Windows, si `pio` n'est pas dans le PATH :
 
 - `src/main.cpp` — CLI série (`1u`/`2d`/`3s`/`4p`, canal `0` = télécommande
   générale, `check`, `status`, `help`) et orchestration.
+- `src/HaMqtt.cpp` + `include/HaMqtt.h` — WiFi + MQTT + découverte Home
+  Assistant (5 covers, LWT). Compile en no-op si `include/secrets.h` est
+  absent (copie locale de `secrets.example.h`, git-ignorée ; la CI en crée
+  une factice).
 - `src/CC1101.cpp` + `include/CC1101.h` — pilote CC1101 minimal **écrit pour
   ce projet** : OOK 433,42 MHz, mode série asynchrone (la trame RTS est
   bit-bangée sur GDO0 pendant que la radio est en TX). Ne pas remplacer par
@@ -30,7 +34,8 @@ Sous Windows, si `pio` n'est pas dans le PATH :
 
 ## Contraintes importantes
 
-- Les adresses de télécommande (`REMOTE_ADDRESSES`) et les clés NVS ne doivent
+- Les adresses de télécommande (`REMOTE_ADDRESSES`) et les `CHANNEL_IDS`
+  (clés NVS des rolling codes **et** suffixes des topics MQTT) ne doivent
   **pas changer** après appairage des volets, sous peine de devoir ré-appairer.
   Même chose pour un effacement complet de la flash (`pio run -t erase`).
 - Le moniteur série passe par le port USB « UART » de la carte ; pour le port
