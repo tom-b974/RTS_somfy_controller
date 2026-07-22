@@ -9,22 +9,29 @@ la radio est en émission (mode série asynchrone du CC1101).
 
 ## Tableau de câblage
 
-Valable pour une carte type **ESP32-S3-DevKitC-1** (module WROOM). Toutes les
-broches sont configurables dans [include/config.h](../include/config.h).
+Valable pour une carte type **ESP32-S3-DevKitC-1** (module WROOM) et un
+**E07-M1101D V2.0** (numérotation officielle EBYTE ci-dessous). Toutes les
+broches côté ESP32 sont configurables dans
+[include/config.h](../include/config.h).
 
-| E07-M1101D | ESP32-S3 | Rôle |
-|---|---|---|
-| VCC | 3V3 | Alimentation **3,3 V uniquement** |
-| GND | GND | Masse |
-| SCK | GPIO12 | Horloge SPI |
-| MISO (SO) | GPIO13 | Données CC1101 → MCU |
-| MOSI (SI) | GPIO11 | Données MCU → CC1101 |
-| CSB (CSN) | GPIO10 | Sélection de puce SPI |
-| GDO0 | GPIO4 | Données TX (bit-bang du protocole RTS) |
-| GDO2 | — | Non connecté |
+| Broche module (V2.0) | Nom | ESP32-S3 | Rôle |
+|---|---|---|---|
+| 1 | GND | GND | Masse |
+| 2 | VCC | 3V3 | Alimentation **3,3 V uniquement** (1,8–3,6 V) |
+| 3 | GDO0 | GPIO4 | Données TX (bit-bang du protocole RTS) |
+| 4 | CSN (CSB) | GPIO10 | Sélection de puce SPI |
+| 5 | SCK | GPIO12 | Horloge SPI |
+| 6 | MOSI (SI) | GPIO11 | Données MCU → CC1101 |
+| 7 | MISO (SO/GDO1) | GPIO13 | Données CC1101 → MCU |
+| 8 | GDO2 | — | Non connecté |
 
-> Le marquage du module peut indiquer `SI`/`SO` au lieu de `MOSI`/`MISO` —
-> fiez-vous à la sérigraphie.
+> ⚠️ **Attention aux versions du module** : la V2.0 du E07-M1101D n'a **pas le
+> même ordre de broches** que la V1 (source de câblages faux très difficiles à
+> diagnostiquer). Le tableau ci-dessus suit le manuel EBYTE actuel (V2.0) —
+> dans tous les cas, **fiez-vous à la sérigraphie** de votre module, pas à la
+> position des broches. Le marquage peut indiquer `SI`/`SO` au lieu de
+> `MOSI`/`MISO`. Côté firmware, rien ne change entre V1 et V2 : c'est le même
+> CC1101.
 
 ## Points d'attention
 
