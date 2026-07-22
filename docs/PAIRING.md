@@ -45,6 +45,20 @@ on appairerait une télécommande Somfy supplémentaire.
 | `check` en erreur | Problème de câblage SPI, voir [HARDWARE.md](HARDWARE.md) |
 | Volet appairé mais portée très faible | Antenne inadaptée (il faut une antenne 433 MHz) ou alimentation instable |
 
+### Comprendre le rolling code
+
+Chaque trame contient l'adresse de la télécommande (fixe) et un **compteur**
+qui s'incrémente à chaque envoi. À l'appairage, le moteur mémorise l'adresse
+et la valeur courante du compteur ; ensuite il n'accepte que des codes **en
+avance** sur celui qu'il connaît (fenêtre ≈ 100) — protection anti-rejeu.
+
+- **Avant appairage** : envoyez autant de trames de test que vous voulez,
+  même hors de portée — aucun risque, le moteur apprendra le compteur
+  courant au moment de l'appairage.
+- **Après appairage** : évitez des centaines d'envois hors de portée du
+  volet (au-delà de la fenêtre de ~100, le moteur ignore la télécommande →
+  ré-appairage).
+
 ### Lire les logs
 
 Chaque envoi affiche l'adresse et le **rolling code** utilisés, et la commande
