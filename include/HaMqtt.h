@@ -28,7 +28,18 @@ void haMqttLoop();
 bool haMqttIsConnected();
 void haMqttPrintStatus();
 
-// Ouvre le portail de configuration à la demande (commande série `config`)
+// Ouvre le portail de configuration à la demande (commande série `config`
+// ou bouton « Changer de WiFi » de l'interface web)
 void haMqttStartConfigPortal();
 // Efface WiFi + MQTT (PAS les rolling codes) puis redémarre (`netreset`)
 void haMqttResetNetwork();
+
+// Lecture/écriture de la configuration MQTT (utilisées par la page
+// ⚙ Réseau de l'interface web ; l'écriture persiste en NVS et
+// reconnecte MQTT à chaud)
+String haMqttGetHost();
+uint16_t haMqttGetPort();
+String haMqttGetUser();
+String haMqttGetPassword();
+void haMqttSetConfig(const String &host, uint16_t port, const String &user,
+                     const String &password);

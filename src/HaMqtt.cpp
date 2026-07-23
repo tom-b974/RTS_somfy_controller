@@ -68,21 +68,38 @@ void applyMqttConfig() {
   }
 }
 
-// Appelée par WiFiManager quand l'utilisateur enregistre le portail
-void saveParamsCallback() {
+// Persiste la config MQTT, met à jour les champs du portail et
+// reconnecte MQTT à chaud. Utilisée par le portail ET la page web.
+void saveNetworkConfig(const char *host, uint16_t port, const char *user,
+                       const char *pass) {
   Preferences prefs;
   prefs.begin(NETCFG_NAMESPACE, /*readOnly=*/false);
-  prefs.putString("host", paramMqttHost.getValue());
-  prefs.putUShort("port",
-                  static_cast<uint16_t>(atoi(paramMqttPort.getValue())));
-  prefs.putString("user", paramMqttUser.getValue());
-  prefs.putString("pass", paramMqttPass.getValue());
+  prefs.putString("host", host);
+  prefs.putUShort("port", port);
+  prefs.putString("user", user);
+  prefs.putString("pass", pass);
   prefs.end();
 
   loadNetworkConfig();
   mqtt.disconnect();  // force une reconnexion avec la nouvelle config
   applyMqttConfig();
+
+  // Pré-remplissage du portail pour la prochaine ouverture
+  paramMqttHost.setValue(mqttHost.c_str(), 40);
+  char portStr[6];
+  snprintf(portStr, sizeof(portStr), "%u", mqttPort);
+  paramMqttPort.setValue(portStr, 6);
+  paramMqttUser.setValue(mqttUser.c_str(), 32);
+  paramMqttPass.setValue(mqttPassword.c_str(), 64);
+
   Serial.println(F("[Config] Parametres reseau enregistres."));
+}
+
+// Appelée par WiFiManager quand l'utilisateur enregistre le portail
+void saveParamsCallback() {
+  saveNetworkConfig(paramMqttHost.getValue(),
+                    static_cast<uint16_t>(atoi(paramMqttPort.getValue())),
+                    paramMqttUser.getValue(), paramMqttPass.getValue());
 }
 
 // Publie (retenu) la configuration de découverte Home Assistant :
@@ -342,4 +359,25 @@ void haMqttResetNetwork() {
   Serial.println(F("[Config] Configuration reseau effacee, redemarrage..."));
   delay(500);
   ESP.restart();
+}
+
+String haMqttGetHost() {
+  return mqttHost;
+}
+
+uint16_t haMqttGetPort() {
+  return mqttPort;
+}
+
+String haMqttGetUser() {
+  return mqttUser;
+}
+
+String haMqttGetPassword() {
+  return mqttPassword;
+}
+
+void haMqttSetConfig(const String &host, uint16_t port, const String &user,
+                     const String &password) {
+  saveNetworkConfig(host.c_str(), port, user.c_str(), password.c_str());
 }

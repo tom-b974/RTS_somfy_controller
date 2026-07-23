@@ -12,6 +12,15 @@ ShutterCommandHandler commandHandler = nullptr;
 RadioStatusProvider radioStatusProvider = nullptr;
 bool started = false;
 
+// Échappe une valeur pour un attribut value="..." HTML
+String htmlEscape(const String &value) {
+  String out = value;
+  out.replace("&", "&amp;");
+  out.replace("\"", "&quot;");
+  out.replace("<", "&lt;");
+  return out;
+}
+
 String buildPage() {
   String page = F(
       "<!doctype html><html lang=fr><head><meta charset=utf-8>"
@@ -41,15 +50,89 @@ String buildPage() {
   page += F(
       "<footer>Appairage : mode PROG sur la telecommande d'origine, puis"
       " &laquo; prog &raquo; (docs/PAIRING.md) &middot;"
-      " <a href=/api/status>status</a></footer>"
+      " <a href=/api/status>status</a> &middot;"
+      " <a href=/config>&#9881; reseau</a></footer>"
       "<script>function c(ch,a){if(a=='prog'&&!confirm('Envoyer PROG a '"
       "+ch+' ?'))return;fetch('/api/cmd?ch='+ch+'&a='+a,{method:'POST'})}"
       "</script></body></html>");
   return page;
 }
 
+String buildConfigPage() {
+  String page = F(
+      "<!doctype html><html lang=fr><head><meta charset=utf-8>"
+      "<meta name=viewport content=\"width=device-width,initial-scale=1\">"
+      "<title>Reseau — RTS Somfy Controller</title><style>"
+      "body{font-family:system-ui,sans-serif;max-width:420px;margin:20px auto;"
+      "padding:0 12px;background:#fafafa}h1{font-size:1.25em}"
+      "label{display:block;margin:12px 0 4px;font-size:.9em;color:#555}"
+      "input{width:100%;box-sizing:border-box;font-size:1em;padding:8px;"
+      "border:1px solid #ccc;border-radius:8px}"
+      "button{font-size:1em;padding:10px 16px;border:1px solid #ccc;"
+      "border-radius:8px;background:#fff;cursor:pointer;margin-top:14px}"
+      ".warn{border-color:#e0a000}"
+      "footer{margin-top:24px;font-size:.8em;color:#888}"
+      "</style></head><body><h1>&#9881; Reseau</h1>"
+      "<h2 style=\"font-size:1em\">Broker MQTT (Home Assistant)</h2>"
+      "<form method=post action=/api/netcfg>"
+      "<label>Adresse du broker (IP du Raspberry, vide = MQTT desactive)"
+      "</label><input name=host value=\"");
+  page += htmlEscape(haMqttGetHost());
+  page += F("\"><label>Port</label><input name=port value=\"");
+  page += String(haMqttGetPort());
+  page += F("\"><label>Utilisateur</label><input name=user value=\"");
+  page += htmlEscape(haMqttGetUser());
+  page += F("\"><label>Mot de passe</label>"
+            "<input type=password name=pass value=\"");
+  page += htmlEscape(haMqttGetPassword());
+  page += F(
+      "\"><button>Enregistrer</button></form>"
+      "<h2 style=\"font-size:1em;margin-top:28px\">WiFi</h2>"
+      "<form method=post action=/api/portal onsubmit=\"return confirm("
+      "'L&#39;ESP32 va couper le WiFi et creer le reseau RTS-Somfy-Config"
+      " pour le reconfigurer. Continuer ?')\">"
+      "<button class=warn>Changer de reseau WiFi (portail)</button></form>"
+      "<footer><a href=/>&larr; retour aux volets</a></footer>"
+      "</body></html>");
+  return page;
+}
+
 void handleRoot() {
   server.send(200, "text/html; charset=utf-8", buildPage());
+}
+
+void handleConfigPage() {
+  server.send(200, "text/html; charset=utf-8", buildConfigPage());
+}
+
+void handleNetcfgSave() {
+  const long port = server.arg("port").toInt();
+  haMqttSetConfig(server.arg("host"),
+                  (port > 0 && port <= 65535) ? static_cast<uint16_t>(port)
+                                              : 1883,
+                  server.arg("user"), server.arg("pass"));
+  server.send(200, "text/html; charset=utf-8",
+              F("<!doctype html><meta charset=utf-8>"
+                "<meta name=viewport content=\"width=device-width\">"
+                "<body style=\"font-family:system-ui;max-width:420px;"
+                "margin:20px auto;padding:0 12px\">"
+                "<p>&#9989; Enregistre. MQTT se reconnecte...</p>"
+                "<p><a href=/config>&larr; reseau</a> &middot;"
+                " <a href=/>volets</a></p></body>"));
+}
+
+void handlePortalRequest() {
+  server.send(200, "text/html; charset=utf-8",
+              F("<!doctype html><meta charset=utf-8>"
+                "<meta name=viewport content=\"width=device-width\">"
+                "<body style=\"font-family:system-ui;max-width:420px;"
+                "margin:20px auto;padding:0 12px\">"
+                "<p>&#128246; Portail ouvert : connectez-vous au WiFi"
+                " <b>RTS-Somfy-Config</b> puis ouvrez"
+                " <b>http://192.168.4.1/</b></p></body>"));
+  // Laisse le temps a la reponse HTTP de partir avant de couper le WiFi
+  delay(300);
+  haMqttStartConfigPortal();
 }
 
 void handleCmd() {
@@ -134,7 +217,10 @@ void webUiLoop() {
       return;  // démarrage paresseux : on attend le WiFi
     }
     server.on("/", handleRoot);
+    server.on("/config", handleConfigPage);
     server.on("/api/cmd", HTTP_POST, handleCmd);
+    server.on("/api/netcfg", HTTP_POST, handleNetcfgSave);
+    server.on("/api/portal", HTTP_POST, handlePortalRequest);
     server.on("/api/status", handleStatus);
     server.begin();
     started = true;

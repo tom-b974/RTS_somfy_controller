@@ -30,9 +30,11 @@ s'affiche au boot : `[Web] Interface disponible sur http://...`).
 Boutons ▲ ■ ▼ + « prog » (appairage) pour chaque volet et pour la
 générale — depuis n'importe quel navigateur du réseau local (téléphone
 compris ; ajoutez la page à l'écran d'accueil pour un accès en 1 clic).
+La page **`/config`** (lien ⚙ en bas) permet de modifier le broker MQTT
+et de changer de WiFi sans passer par le câble USB.
 
-MQTT n'est pas nécessaire : laissez le champ « Broker MQTT » vide dans le
-portail de configuration pour le désactiver complètement.
+MQTT n'est pas nécessaire : laissez le champ « Broker MQTT » vide pour le
+désactiver complètement.
 
 > ⚠️ L'interface n'a **pas d'authentification** : réseau local uniquement,
 > ne jamais l'exposer sur Internet (pas de redirection de port).

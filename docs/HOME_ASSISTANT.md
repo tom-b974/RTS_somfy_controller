@@ -18,15 +18,18 @@ En résumé, il faut :
 
 ## Configuration du firmware
 
-Tout se fait **depuis le téléphone**, sans toucher au code :
+Tout se fait **depuis le téléphone**, sans toucher au code ni au câble :
 
-1. Au premier démarrage (ou via la commande série `config`), l'ESP32 crée
-   le réseau WiFi **`RTS-Somfy-Config`** : connectez-vous-y, la page de
-   configuration s'ouvre (sinon `http://192.168.4.1/`).
-2. Choisissez votre WiFi et son mot de passe, puis renseignez le broker
-   MQTT : IP du Raspberry Pi, port 1883, utilisateur/mot de passe.
-3. Validez : l'ESP32 mémorise (flash NVS) et se connecte.
-4. Vérifiez dans le moniteur série :
+- **Premier démarrage** (WiFi pas encore configuré) : l'ESP32 crée le
+  réseau WiFi **`RTS-Somfy-Config`** — connectez-vous-y, la page de
+  configuration s'ouvre (sinon `http://192.168.4.1/`) : choisissez votre
+  WiFi et renseignez le broker MQTT (IP du Raspberry, port 1883,
+  utilisateur/mot de passe).
+- **WiFi déjà configuré** (broker ajouté après coup) : ouvrez simplement
+  **`http://<IP-de-l'ESP32>/config`** et remplissez les champs MQTT —
+  appliqué immédiatement, sans redémarrage.
+
+Vérifiez ensuite dans le moniteur série (facultatif) :
 
    ```text
    [WiFi] Connecte a MonReseau, IP 192.168.1.42

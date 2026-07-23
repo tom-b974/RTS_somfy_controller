@@ -73,9 +73,15 @@ Au premier démarrage, l'ESP32 crée le réseau WiFi **`RTS-Somfy-Config`** :
    vide pour se passer de MQTT).
 3. Validez : l'ESP32 mémorise tout et se connecte.
 
-Si le WiFi devient introuvable (nouvelle box…), le portail se rouvre
-automatiquement. Commandes série : `config` (rouvrir le portail),
-`netreset` (tout effacer — les appairages des volets sont conservés).
+Ensuite, tout se gère **sans câble ni recompilation** :
+
+- broker MQTT à modifier (Raspberry installé plus tard, IP changée…) →
+  page **`http://<IP-de-l'ESP32>/config`** ;
+- WiFi introuvable (nouvelle box…) → le portail se rouvre automatiquement
+  après ~2 min ; bouton « Changer de WiFi » sur `/config` pour le forcer.
+
+Le moniteur série reste un plan B : `config` (portail), `netreset`
+(tout effacer — les appairages des volets sont conservés).
 
 ### Commandes série
 

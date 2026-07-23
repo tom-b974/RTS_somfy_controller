@@ -60,8 +60,8 @@ L'add-on Mosquitto accepte les comptes Home Assistant :
 
 ## 6. Côté ESP32
 
-Ouvrez le portail de configuration de l'ESP32 (réseau WiFi
-`RTS-Somfy-Config` au premier démarrage, ou commande série `config`) et
+Ouvrez la page réseau de l'ESP32 — **`http://<IP-de-l'ESP32>/config`** si
+son WiFi est déjà configuré, sinon via le portail `RTS-Somfy-Config` — et
 renseignez : broker = IP du Pi (ex. `192.168.1.10`), port 1883,
 utilisateur `somfy` + mot de passe de l'étape 4. Aucune recompilation.
 L'appareil « Somfy RTS Controller » et ses 5 covers apparaissent dans
