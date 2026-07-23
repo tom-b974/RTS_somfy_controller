@@ -31,6 +31,8 @@ Sous Windows, si `pio` n'est pas dans le PATH :
   (rolling codes persistés en NVS).
 - `include/config.h` — toute la configuration (broches, fréquence, adresses
   des télécommandes, clés NVS).
+- `hardware/` — CAO du boîtier (Fusion 360) : committer source `.f3d` +
+  export `.step`, STL regénérés dans `hardware/print/` (voir son README).
 
 ## Contraintes importantes
 

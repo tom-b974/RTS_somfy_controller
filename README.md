@@ -1,72 +1,102 @@
 # RTS Somfy Controller
 
-Contrôle de **4 volets roulants Somfy RTS** (433,42 MHz) avec un **ESP32-S3-WROOM**
-et un module radio **EBYTE E07-M1101D** (CC1101).
+> Contrôleur DIY pour volets roulants **Somfy RTS** (433,42 MHz) — ESP32-S3 +
+> CC1101, intégré à **Home Assistant** via MQTT.
 
-Le firmware émule 5 télécommandes Somfy : une par volet plus une
-**générale** (tous les volets), avec *rolling codes* persistés en NVS.
-Deux interfaces en parallèle :
+<!-- Après publication sur GitHub, remplacer VOTRE-COMPTE puis décommenter :
+[![Build](https://github.com/VOTRE-COMPTE/RTS_somfy_controller/actions/workflows/build.yml/badge.svg)](https://github.com/VOTRE-COMPTE/RTS_somfy_controller/actions)
+-->
+[![Licence: MIT](https://img.shields.io/badge/licence-MIT-green.svg)](LICENSE)
+[![PlatformIO](https://img.shields.io/badge/PlatformIO-ESP32--S3-orange.svg)](https://platformio.org/)
 
-- une **CLI série** pour les tests et l'appairage ;
-- **MQTT en WiFi** vers **Home Assistant** (découverte automatique : les
-  volets apparaissent tout seuls comme entités `cover`) — voir
-  [docs/HOME_ASSISTANT.md](docs/HOME_ASSISTANT.md).
+Le firmware émule **5 télécommandes Somfy** : une par volet plus une
+**générale** (tous les volets d'un coup), avec *rolling codes* persistés en
+NVS — les volets le voient comme des télécommandes Somfy authentiques.
 
-## Matériel
+## ✨ Fonctionnalités
 
-| Composant | Rôle |
-|---|---|
-| ESP32-S3-WROOM (carte type DevKitC-1) | Microcontrôleur (WiFi intégré) |
-| EBYTE E07-M1101D (CC1101) + antenne 433 MHz | Émetteur radio |
-| Fils Dupont / breadboard | Câblage |
+- 🎛️ **4 volets + commande générale**, monter / descendre / stop-favori
+- 🏠 **Home Assistant** : découverte MQTT automatique (les volets apparaissent
+  seuls comme entités `cover`), disponibilité online/offline (LWT)
+- 🔧 **CLI série** pour les tests, l'appairage et le diagnostic
+  (`status`, surveillance SPI continue, rolling codes visibles)
+- 💡 **LED d'état** : vert = radio OK, rouge = problème SPI, flash bleu = envoi
+- 🔐 Identifiants WiFi/MQTT dans un fichier local **non versionné**
+- 📴 Sans réseau configuré, fonctionne en mode CLI série seule
 
-Câblage détaillé : [docs/HARDWARE.md](docs/HARDWARE.md).
+## 🛠️ Matériel
 
-## Démarrage rapide
+| Composant | Rôle | Prix indicatif |
+|---|---|---|
+| ESP32-S3-WROOM (DevKitC-1 ou clone) | Microcontrôleur WiFi | ~8 € |
+| EBYTE E07-M1101D (CC1101) | Émetteur 433 MHz | ~5 € |
+| Antenne 433 MHz (SMA) | **Obligatoire** pour émettre | ~3 € |
+| Fils Dupont | Câblage | — |
 
-Prérequis : [VSCode](https://code.visualstudio.com/) avec l'extension
-[PlatformIO](https://platformio.org/) (ou PlatformIO Core en CLI).
+Câblage (détails et pièges dans [docs/HARDWARE.md](docs/HARDWARE.md)) :
+
+| E07-M1101D | VCC | GND | GDO0 | CSN | SCK | MOSI | MISO |
+|---|---|---|---|---|---|---|---|
+| **ESP32-S3** | 3V3 | GND | GPIO4 | GPIO10 | GPIO12 | GPIO11 | GPIO13 |
+
+## 🚀 Démarrage rapide
+
+Prérequis : [VSCode](https://code.visualstudio.com/) +
+[extension PlatformIO](https://platformio.org/) (ou PlatformIO Core).
 
 ```sh
-# (Optionnel — pour Home Assistant) créer sa copie locale des identifiants
-cp include/secrets.example.h include/secrets.h   # puis renseigner WiFi + MQTT
+git clone https://github.com/VOTRE-COMPTE/RTS_somfy_controller.git
+cd RTS_somfy_controller
 
-# Compiler
-pio run
+# (Optionnel — pour Home Assistant) identifiants WiFi/MQTT locaux
+cp include/secrets.example.h include/secrets.h   # puis éditer
 
-# Téléverser (carte branchée en USB)
-pio run -t upload
-
-# Ouvrir le moniteur série (115200 bauds)
-pio device monitor
+pio run                 # compiler
+pio run -t upload       # téléverser
+pio device monitor      # moniteur série, 115200 bauds
 ```
 
-Sans `secrets.h`, le firmware compile en mode **CLI série uniquement**.
+Au démarrage, le firmware vérifie la liaison avec le CC1101 :
+`[OK] CC1101 detecte (VERSION = 0x14)`.
 
 ### Commandes série
 
 | Commande | Action |
 |---|---|
-| `1u` … `4u` | Monter le volet 1 à 4 |
-| `1d` … `4d` | Descendre le volet 1 à 4 |
-| `1s` … `4s` | Bouton « My » : stop si en mouvement, position favorite à l'arrêt |
-| `1p` … `4p` | Appairage (bouton « Prog ») — voir [docs/PAIRING.md](docs/PAIRING.md) |
-| `0u` / `0d` / `0s` / `0p` | Télécommande **générale** : tous les volets à la fois |
-| `check` | Vérifier la liaison SPI avec le CC1101 |
-| `status` | État radio + adresses + rolling codes |
-| `help` | Afficher l'aide |
+| `1u` / `1d` / `1s` | Volet 1 : monter / descendre / stop-favori |
+| `2u` … `4s` | Idem volets 2 à 4 |
+| `0u` / `0d` / `0s` | Télécommande générale (tous les volets) |
+| `1p` … `4p`, `0p` | Appairage (bouton Prog) → [docs/PAIRING.md](docs/PAIRING.md) |
+| `check` / `status` / `help` | Diagnostic radio / état complet / aide |
 
-## Fonctionnement
+### Appairage d'un volet (résumé)
 
-- Le protocole **Somfy RTS** est un protocole 433,42 MHz en OOK avec *rolling
-  code* : chaque trame contient une adresse de télécommande (24 bits) et un
-  compteur qui s'incrémente à chaque envoi.
-- Le CC1101 est configuré en **mode série asynchrone** : la trame RTS est
-  générée en bit-bang sur la broche GDO0 pendant que la radio émet.
-- Les rolling codes sont **persistés en NVS** ; un reflashage du firmware ne
-  les efface pas (un effacement complet de la flash, si).
+1. Bouton **PROG** (~3 s) de la télécommande d'origine → le volet fait un
+   va-et-vient.
+2. Taper `1p` dans le moniteur série → nouveau va-et-vient : appairé ✅
 
-## Structure du projet
+Procédure complète, rolling codes et dépannage : [docs/PAIRING.md](docs/PAIRING.md).
+
+## 🏠 Home Assistant
+
+L'ESP32 se connecte au broker Mosquitto et publie sa configuration en
+**découverte MQTT** : un appareil « Somfy RTS Controller » avec 5 entités
+`cover` apparaît, sans une ligne de YAML.
+
+- Installation du Raspberry Pi (Home Assistant OS, Mosquitto, app mobile,
+  accès à distance) : [docs/RASPBERRY.md](docs/RASPBERRY.md)
+- Intégration, topics MQTT, automatisations « mode vacances » :
+  [docs/HOME_ASSISTANT.md](docs/HOME_ASSISTANT.md)
+
+> ⚠️ Somfy RTS est **unidirectionnel** : le moteur ne renvoie jamais sa
+> position. Les entités fonctionnent en mode « optimiste ».
+
+## 📦 Boîtier 3D
+
+CAO du boîtier (Fusion 360) dans [hardware/](hardware/) : sources `.f3d` +
+`.step`, STL prêts à imprimer et paramètres d'impression.
+
+## 📁 Structure du projet
 
 ```
 ├── include/
@@ -76,33 +106,45 @@ Sans `secrets.h`, le firmware compile en mode **CLI série uniquement**.
 │   └── secrets.example.h   # Modèle d'identifiants (copier vers secrets.h)
 ├── src/
 │   ├── main.cpp            # CLI série + orchestration
-│   ├── CC1101.cpp
+│   ├── CC1101.cpp          # OOK 433,42 MHz, mode série asynchrone
 │   └── HaMqtt.cpp          # WiFi, MQTT, découverte HA, LWT
-├── docs/
-│   ├── HARDWARE.md         # Câblage E07-M1101D <-> ESP32-S3
-│   ├── PAIRING.md          # Appairage des volets et de la générale
-│   ├── HOME_ASSISTANT.md   # Intégration Home Assistant (MQTT)
-│   ├── RASPBERRY.md        # Installation du Pi (Home Assistant OS)
-│   └── ROADMAP.md          # Feuille de route
+├── docs/                   # Documentation (français)
+├── hardware/               # CAO du boîtier (.f3d/.step/.stl)
 └── platformio.ini
 ```
 
-## Choix techniques
+Choix techniques notables : pilote CC1101 écrit pour le projet (~150 lignes,
+registres documentés — Somfy RTS n'a besoin que d'une config OOK fixe en mode
+série asynchrone, la trame étant bit-bangée sur GDO0) ; protocole RTS via
+[Somfy_Remote_Lib](https://github.com/Legion2/Somfy_Remote_Lib).
 
-- **Pilote CC1101 maison** ([src/CC1101.cpp](src/CC1101.cpp)) plutôt qu'une
-  librairie générique : Somfy RTS n'a besoin que d'une configuration OOK fixe
-  en mode série asynchrone. ~150 lignes, registres documentés du datasheet,
-  aucune dépendance.
-- **[Somfy_Remote_Lib](https://github.com/Legion2/Somfy_Remote_Lib)** (Legion2)
-  pour le protocole RTS et le stockage NVS des rolling codes : librairie de
-  référence, native ESP32.
+## 🗺️ Feuille de route
 
-## Avertissements
+Voir [docs/ROADMAP.md](docs/ROADMAP.md) — phase 1 (chaîne radio) validée,
+phase 2 (Home Assistant) en cours de déploiement.
+
+## 🤝 Contribuer
+
+Issues et PR bienvenues — voir [CONTRIBUTING.md](CONTRIBUTING.md).
+La CI compile chaque commit et PR.
+
+## ⚠️ Avertissements
 
 - N'utilisez ce projet que sur **vos propres équipements**.
-- Après appairage, ne changez pas les adresses dans `config.h` et n'effacez
-  pas complètement la flash (`pio run -t erase`), sinon il faudra ré-appairer.
+- Vérifiez la réglementation locale d'émission radio (433 MHz, bande ISM).
+- Après appairage : ne changez pas les adresses dans `config.h` et
+  n'effacez pas la flash (`pio run -t erase`), sinon ré-appairage.
+- Émettre **sans antenne** peut endommager le module radio.
 
-## Licence
+## 🙏 Remerciements
 
-[MIT](LICENSE).
+- [Legion2/Somfy_Remote_Lib](https://github.com/Legion2/Somfy_Remote_Lib) —
+  protocole RTS et stockage NVS (Apache-2.0)
+- [knolleary/PubSubClient](https://github.com/knolleary/pubsubclient) —
+  client MQTT (MIT)
+- [Pushstack](https://pushstack.wordpress.com/somfy-rts-protocol/) —
+  rétro-ingénierie du protocole Somfy RTS
+
+## 📄 Licence
+
+[MIT](LICENSE) — firmware, documentation et fichiers CAO.
