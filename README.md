@@ -15,7 +15,10 @@ NVS — les volets le voient comme des télécommandes Somfy authentiques.
 
 ## ✨ Fonctionnalités
 
-- 🎛️ **4 volets + commande générale**, monter / descendre / stop-favori
+- 🎛️ **Canaux configurables** : 4 volets + une générale par défaut, mais
+  une simple table dans `config.h` définit les vôtres (2 volets, 8 volets,
+  zéro ou plusieurs générales…) — CLI, web, API et Home Assistant
+  s'adaptent automatiquement
 - 🏠 **Home Assistant** : découverte MQTT automatique (les volets apparaissent
   seuls comme entités `cover`), disponibilité online/offline (LWT)
 - 🌐 **Interface web embarquée + API HTTP** : contrôle depuis un navigateur
@@ -101,6 +104,26 @@ Le moniteur série reste un plan B : `config` (portail), `netreset`
 2. Taper `1p` dans le moniteur série → nouveau va-et-vient : appairé ✅
 
 Procédure complète, rolling codes et dépannage : [docs/PAIRING.md](docs/PAIRING.md).
+
+## 🧩 Adapter à votre installation
+
+Le nombre de volets et de télécommandes « générales » est défini par la
+table `CHANNELS` de [include/config.h](include/config.h) — une ligne par
+télécommande virtuelle :
+
+```cpp
+constexpr ChannelConfig CHANNELS[] = {
+    // adresse   id (NVS+MQTT)  nom affiché        touche CLI
+    {0x17A001, "volet1",  "Volet 1",          '1'},
+    {0x17A002, "volet2",  "Volet 2",          '2'},
+    {0x17A005, "general", "Volets (general)", '0'},
+    // → ajoutez/retirez des lignes selon votre logement
+};
+```
+
+Contraintes : `address` et `id` **uniques**, et à ne **plus changer après
+appairage** (rolling codes). Une « générale » est un canal ordinaire
+appairé sur plusieurs moteurs.
 
 ## 🏠 Home Assistant
 

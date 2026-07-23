@@ -47,8 +47,9 @@ Vérifiez ensuite dans le moniteur série (facultatif) :
 ## Ce qui apparaît dans Home Assistant
 
 Un appareil **« Somfy RTS Controller »** (Paramètres → Appareils et services →
-MQTT) avec 5 entités `cover` : **Volet 1** à **Volet 4** et **Volets
-(general)** (la télécommande générale). Boutons monter / stop / descendre.
+MQTT) avec une entité `cover` par canal — par défaut **Volet 1** à
+**Volet 4** et **Volets (general)** (la télécommande générale ; la liste
+suit la table `CHANNELS` de `config.h`). Boutons monter / stop / descendre.
 
 > **Pas de position réelle** : Somfy RTS est unidirectionnel, le moteur ne
 > renvoie jamais son état. Les covers sont en mode « optimiste » : HA suppose

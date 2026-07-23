@@ -51,8 +51,9 @@ Les mêmes actions, pilotables par n'importe quel client HTTP :
 | `POST /api/cmd?ch=volet2&a=prog` | Appairage du volet 2 |
 | `GET /api/status` | État radio + canaux (JSON) |
 
-Canaux : `volet1` … `volet4`, `general`. Actions : `up`, `down`, `stop`
-(ou `my`), `prog`.
+Canaux : les `id` de la table `CHANNELS` de `include/config.h`
+(par défaut `volet1` … `volet4` et `general` ; liste visible sur
+`/api/status`). Actions : `up`, `down`, `stop` (ou `my`), `prog`.
 
 ```sh
 curl -X POST "http://192.168.1.42/api/cmd?ch=general&a=down"

@@ -12,15 +12,15 @@
  * - Connexions non bloquantes avec reconnexion automatique : la CLI
  *   série reste utilisable en permanence. Si le WiFi devient
  *   introuvable (box changée...), le portail se rouvre tout seul.
- * - Découverte MQTT Home Assistant : publie 5 entités `cover`
- *   (4 volets + générale) regroupées dans un appareil.
+ * - Découverte MQTT Home Assistant : publie une entité `cover` par
+ *   canal de la table CHANNELS (config.h), regroupées dans un appareil.
  * - Disponibilité online/offline via LWT.
  * - MQTT optionnel : champ « broker » vide dans le portail = contrôle
  *   par interface web / API HTTP uniquement.
  */
 
 // Appelée à la réception d'une commande MQTT valide.
-// channel : 0..SHUTTER_COUNT-1 = volets, GROUP_INDEX = générale.
+// channel : indice dans la table CHANNELS (config.h).
 using ShutterCommandHandler = void (*)(size_t channel, Command command);
 
 void haMqttSetup(ShutterCommandHandler handler);

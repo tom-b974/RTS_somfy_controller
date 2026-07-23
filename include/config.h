@@ -26,47 +26,39 @@ constexpr uint8_t PIN_CC1101_GDO0 = 4;
 constexpr float CC1101_FREQUENCY_MHZ = 433.42f;
 
 // ============================================================
-// Canaux (volets + télécommande générale)
+// Canaux — UNE LIGNE PAR TÉLÉCOMMANDE VIRTUELLE, adaptez librement
+//
+// Ajoutez/retirez des volets, des générales (zéro, une, plusieurs) :
+// la CLI, l'interface web, l'API HTTP et MQTT/Home Assistant
+// s'adaptent automatiquement. Une « générale » n'est qu'un canal
+// ordinaire appairé sur PLUSIEURS moteurs (docs/PAIRING.md).
+//
+//  - address : adresse 24 bits de la télécommande, UNIQUE (entre
+//    canaux et vis-à-vis de vos vraies télécommandes Somfy).
+//    Ne plus changer après appairage, sinon ré-appairage.
+//  - id : clé NVS du rolling code ET suffixe du topic MQTT
+//    (15 caractères max, minuscules sans espaces ni accents).
+//    Ne plus changer après appairage.
+//  - name : nom affiché (Home Assistant, interface web, status).
+//  - cliKey : touche CLI série, unique ('1' → commandes 1u/1d/1s/1p).
 // ============================================================
 
-constexpr size_t SHUTTER_COUNT = 4;
-
-// 4 volets + la télécommande « générale » (canal 0 de la CLI),
-// à appairer sur chacun des 4 moteurs comme une générale physique.
-constexpr size_t REMOTE_COUNT = SHUTTER_COUNT + 1;
-constexpr size_t GROUP_INDEX = SHUTTER_COUNT;
-
-// Adresse 24 bits de chaque télécommande virtuelle.
-// Valeurs arbitraires mais UNIQUES (entre elles et vis-à-vis de vos
-// vraies télécommandes). Ne plus les changer après appairage,
-// sinon il faudra ré-appairer.
-constexpr uint32_t REMOTE_ADDRESSES[REMOTE_COUNT] = {
-    0x17A001,  // Volet 1
-    0x17A002,  // Volet 2
-    0x17A003,  // Volet 3
-    0x17A004,  // Volet 4
-    0x17A005,  // Télécommande générale (tous les volets)
+struct ChannelConfig {
+  uint32_t address;
+  const char *id;
+  const char *name;
+  char cliKey;
 };
 
-// Identifiants de canal : servent de clés NVS pour les rolling codes
-// ET de suffixes de topics MQTT. NE PAS CHANGER après appairage
-// (perte des rolling codes) ni après intégration Home Assistant.
-constexpr const char *CHANNEL_IDS[REMOTE_COUNT] = {
-    "volet1",
-    "volet2",
-    "volet3",
-    "volet4",
-    "general",
+constexpr ChannelConfig CHANNELS[] = {
+    {0x17A001, "volet1", "Volet 1", '1'},
+    {0x17A002, "volet2", "Volet 2", '2'},
+    {0x17A003, "volet3", "Volet 3", '3'},
+    {0x17A004, "volet4", "Volet 4", '4'},
+    {0x17A005, "general", "Volets (general)", '0'},
 };
 
-// Noms affichés (CLI `status` et entités Home Assistant)
-constexpr const char *CHANNEL_NAMES[REMOTE_COUNT] = {
-    "Volet 1",
-    "Volet 2",
-    "Volet 3",
-    "Volet 4",
-    "Volets (general)",
-};
+constexpr size_t REMOTE_COUNT = sizeof(CHANNELS) / sizeof(CHANNELS[0]);
 
 // Les rolling codes sont persistés en NVS (partition flash dédiée de
 // l'ESP32). Un reflashage du firmware ne les efface pas ; un effacement
@@ -98,7 +90,7 @@ constexpr int8_t PIN_RGB_LED = 38;
 // rolling codes). Commande `netreset` pour tout effacer.
 // ============================================================
 
-constexpr const char *FIRMWARE_VERSION = "0.4.0";
+constexpr const char *FIRMWARE_VERSION = "0.5.0";
 
 // Nom du réseau WiFi temporaire du portail de configuration
 constexpr const char *CONFIG_AP_SSID = "RTS-Somfy-Config";

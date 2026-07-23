@@ -41,9 +41,9 @@ String buildPage() {
       "</style></head><body><h1>&#127968; RTS Somfy Controller</h1>");
   for (size_t i = 0; i < REMOTE_COUNT; i++) {
     page += F("<div class=r><span>");
-    page += CHANNEL_NAMES[i];
+    page += CHANNELS[i].name;
     page += F("</span>");
-    const char *id = CHANNEL_IDS[i];
+    const char *id = CHANNELS[i].id;
     page += String(F("<button onclick=\"c('")) + id + F("','up')\">&#9650;</button>");
     page += String(F("<button onclick=\"c('")) + id + F("','stop')\">&#9632;</button>");
     page += String(F("<button onclick=\"c('")) + id + F("','down')\">&#9660;</button>");
@@ -141,7 +141,7 @@ void handleCmd() {
   const String a = server.arg("a");
 
   for (size_t i = 0; i < REMOTE_COUNT; i++) {
-    if (ch != CHANNEL_IDS[i]) {
+    if (ch != CHANNELS[i].id) {
       continue;
     }
 
@@ -163,7 +163,7 @@ void handleCmd() {
     Serial.print(F("[Web] Commande "));
     Serial.print(a);
     Serial.print(F(" recue pour "));
-    Serial.println(CHANNEL_IDS[i]);
+    Serial.println(CHANNELS[i].id);
     if (commandHandler != nullptr) {
       commandHandler(i, command);
     }
@@ -187,9 +187,9 @@ void handleStatus() {
       json += ',';
     }
     json += F("{\"id\":\"");
-    json += CHANNEL_IDS[i];
+    json += CHANNELS[i].id;
     json += F("\",\"name\":\"");
-    json += CHANNEL_NAMES[i];
+    json += CHANNELS[i].name;
     json += F("\"}");
   }
   json += F("]}");

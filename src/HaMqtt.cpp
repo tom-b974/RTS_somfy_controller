@@ -46,7 +46,7 @@ String availabilityTopic() {
 }
 
 String commandTopic(size_t channel) {
-  return String(MQTT_BASE_TOPIC) + "/" + CHANNEL_IDS[channel] + "/set";
+  return String(MQTT_BASE_TOPIC) + "/" + CHANNELS[channel].id + "/set";
 }
 
 void loadNetworkConfig() {
@@ -117,7 +117,7 @@ void publishDiscovery() {
   for (size_t i = 0; i < REMOTE_COUNT; i++) {
     char topic[96];
     snprintf(topic, sizeof(topic), "%s/cover/%s/%s/config",
-             HA_DISCOVERY_PREFIX, MQTT_BASE_TOPIC, CHANNEL_IDS[i]);
+             HA_DISCOVERY_PREFIX, MQTT_BASE_TOPIC, CHANNELS[i].id);
 
     char payload[512];
     snprintf(payload, sizeof(payload),
@@ -130,13 +130,15 @@ void publishDiscovery() {
              "\"dev\":{\"ids\":[\"%s\"],\"name\":\"%s\","
              "\"mdl\":\"ESP32-S3 + CC1101 (E07-M1101D)\","
              "\"mf\":\"DIY\",\"sw\":\"%s\"}}",
-             CHANNEL_NAMES[i], MQTT_BASE_TOPIC, CHANNEL_IDS[i],
+             CHANNELS[i].name, MQTT_BASE_TOPIC, CHANNELS[i].id,
              commandTopic(i).c_str(), availabilityTopic().c_str(),
              MQTT_BASE_TOPIC, DEVICE_NAME, FIRMWARE_VERSION);
 
     mqtt.publish(topic, payload, /*retained=*/true);
   }
-  Serial.println(F("[MQTT] Decouverte Home Assistant publiee (5 covers)."));
+  Serial.print(F("[MQTT] Decouverte Home Assistant publiee ("));
+  Serial.print(REMOTE_COUNT);
+  Serial.println(F(" covers)."));
 }
 
 void onMqttMessage(char *topic, byte *payload, unsigned int length) {
@@ -172,7 +174,7 @@ void onMqttMessage(char *topic, byte *payload, unsigned int length) {
     Serial.print(F("[MQTT] Commande "));
     Serial.print(message);
     Serial.print(F(" recue pour "));
-    Serial.println(CHANNEL_IDS[channel]);
+    Serial.println(CHANNELS[channel].id);
     if (commandHandler != nullptr) {
       commandHandler(channel, command);
     }

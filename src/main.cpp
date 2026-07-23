@@ -1,12 +1,13 @@
 /**
- * RTS Somfy Controller — firmware de test RF
+ * RTS Somfy Controller
  *
- * Pilote 4 volets roulants Somfy RTS (433,42 MHz) + une télécommande
- * générale avec un ESP32-S3-WROOM et un module E07-M1101D (CC1101).
+ * Pilote des volets roulants Somfy RTS (433,42 MHz) avec un
+ * ESP32-S3-WROOM et un module E07-M1101D (CC1101). Les canaux
+ * (volets, générales) sont définis par la table CHANNELS de
+ * include/config.h — tout le reste s'y adapte.
  *
- * Phase 1 (validée) : chaîne radio pilotée par la CLI série.
- * Phase 2 : WiFi + MQTT + découverte Home Assistant (src/HaMqtt.cpp),
- * la CLI série restant active en parallèle. Voir docs/ROADMAP.md.
+ * Interfaces simultanées : CLI série, interface web + API HTTP,
+ * MQTT + découverte Home Assistant. Voir docs/ROADMAP.md.
  */
 
 #include <Arduino.h>
@@ -48,8 +49,7 @@ void showRadioStatusLed() {
   }
 }
 
-// Canaux (définis dans config.h) : 0..SHUTTER_COUNT-1 = volets 1 à 4,
-// GROUP_INDEX = télécommande générale (canal « 0 » de la CLI).
+// Une télécommande virtuelle par entrée de la table CHANNELS (config.h)
 NVSRollingCodeStorage *rollingCodeStorages[REMOTE_COUNT];
 SomfyRemote *remotes[REMOTE_COUNT];
 String inputLine;
@@ -75,7 +75,14 @@ void printHelp() {
   Serial.println();
   Serial.println(F("=== RTS Somfy Controller ==="));
   Serial.println(F("Commandes (valider par Entree) :"));
-  Serial.println(F("  <canal><action>   canal = 1 a 4, ou 0 = general (tous)"));
+  Serial.println(F("  <canal><action>, canaux :"));
+  for (size_t i = 0; i < REMOTE_COUNT; i++) {
+    Serial.print(F("     "));
+    Serial.print(CHANNELS[i].cliKey);
+    Serial.print(F(" = "));
+    Serial.println(CHANNELS[i].name);
+  }
+  Serial.println(F("  actions :"));
   Serial.println(F("     u = monter (Up)"));
   Serial.println(F("     d = descendre (Down)"));
   Serial.println(F("     s = bouton My : stop si en mouvement,"));
@@ -86,7 +93,9 @@ void printHelp() {
   Serial.println(F("  config   : portail de configuration WiFi/MQTT"));
   Serial.println(F("  netreset : effacer la config reseau et redemarrer"));
   Serial.println(F("  help     : afficher cette aide"));
-  Serial.println(F("Exemples : 1u, 2d, 3s, 4p, 0d (tous en bas)"));
+  Serial.print(F("Exemple : "));
+  Serial.print(CHANNELS[0].cliKey);
+  Serial.println(F("u pour monter le premier canal"));
   Serial.println(F("NB : RTS est unidirectionnel, le seul accuse de reception"));
   Serial.println(F("     possible est le mouvement du volet."));
   Serial.println();
@@ -99,7 +108,7 @@ uint16_t peekNextRollingCode(size_t index) {
   Preferences prefs;
   uint16_t code = 0;  // 0 = cle pas encore creee (premier envoi a venir)
   if (prefs.begin(NVS_NAMESPACE, /*readOnly=*/true)) {
-    code = prefs.getUShort(CHANNEL_IDS[index], code);
+    code = prefs.getUShort(CHANNELS[index].id, code);
     prefs.end();
   }
   return code;
@@ -130,11 +139,11 @@ void transmit(size_t index, Command command) {
                      " tapez 'check'."));
   }
 
-  Serial.print(CHANNEL_NAMES[index]);
+  Serial.print(CHANNELS[index].name);
   Serial.print(F(" -> "));
   Serial.print(commandLabel(command));
   Serial.print(F(" | telecommande 0x"));
-  Serial.print(REMOTE_ADDRESSES[index], HEX);
+  Serial.print(CHANNELS[index].address, HEX);
   Serial.print(F(" | rolling code "));
   Serial.println(peekNextRollingCode(index));
 
@@ -164,9 +173,9 @@ void printStatus() {
   }
   haMqttPrintStatus();
   for (size_t i = 0; i < REMOTE_COUNT; i++) {
-    Serial.print(CHANNEL_NAMES[i]);
+    Serial.print(CHANNELS[i].name);
     Serial.print(F(" : telecommande 0x"));
-    Serial.print(REMOTE_ADDRESSES[i], HEX);
+    Serial.print(CHANNELS[i].address, HEX);
     Serial.print(F(", prochain rolling code "));
     Serial.println(peekNextRollingCode(i));
   }
@@ -202,26 +211,29 @@ void handleLine(String line) {
     return;
   }
 
-  if (line.length() == 2 && line[0] >= '0' &&
-      line[0] < static_cast<char>('1' + SHUTTER_COUNT)) {
-    const size_t index =
-        (line[0] == '0') ? GROUP_INDEX : static_cast<size_t>(line[0] - '1');
-    switch (line[1]) {
-      case 'u':
-        transmit(index, Command::Up);
-        return;
-      case 'd':
-        transmit(index, Command::Down);
-        return;
-      case 's':
-      case 'm':
-        transmit(index, Command::My);
-        return;
-      case 'p':
-        transmit(index, Command::Prog);
-        return;
-      default:
-        break;
+  if (line.length() == 2) {
+    for (size_t i = 0; i < REMOTE_COUNT; i++) {
+      if (line[0] != CHANNELS[i].cliKey) {
+        continue;
+      }
+      switch (line[1]) {
+        case 'u':
+          transmit(i, Command::Up);
+          return;
+        case 'd':
+          transmit(i, Command::Down);
+          return;
+        case 's':
+        case 'm':
+          transmit(i, Command::My);
+          return;
+        case 'p':
+          transmit(i, Command::Prog);
+          return;
+        default:
+          break;
+      }
+      break;
     }
   }
 
@@ -246,8 +258,8 @@ void setup() {
 
   for (size_t i = 0; i < REMOTE_COUNT; i++) {
     rollingCodeStorages[i] =
-        new NVSRollingCodeStorage(NVS_NAMESPACE, CHANNEL_IDS[i]);
-    remotes[i] = new SomfyRemote(PIN_CC1101_GDO0, REMOTE_ADDRESSES[i],
+        new NVSRollingCodeStorage(NVS_NAMESPACE, CHANNELS[i].id);
+    remotes[i] = new SomfyRemote(PIN_CC1101_GDO0, CHANNELS[i].address,
                                  rollingCodeStorages[i]);
     remotes[i]->setup();  // GDO0 en sortie, niveau bas
   }

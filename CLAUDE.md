@@ -37,17 +37,19 @@ Sous Windows, si `pio` n'est pas dans le PATH :
   SmartRC-CC1101-Driver-Lib sans raison.
 - `Somfy_Remote_Lib` (lib_deps) — protocole RTS + `NVSRollingCodeStorage`
   (rolling codes persistés en NVS).
-- `include/config.h` — toute la configuration (broches, fréquence, adresses
-  des télécommandes, clés NVS).
+- `include/config.h` — toute la configuration : broches, fréquence, et la
+  table `CHANNELS` (une ligne par télécommande virtuelle : adresse, id
+  NVS/MQTT, nom, touche CLI — nombre de volets/générales librement
+  modifiable, toutes les interfaces s'y adaptent).
 - `hardware/` — CAO du boîtier (Fusion 360) : committer source `.f3d` +
   export `.step`, STL regénérés dans `hardware/print/` (voir son README).
 
 ## Contraintes importantes
 
-- Les adresses de télécommande (`REMOTE_ADDRESSES`) et les `CHANNEL_IDS`
-  (clés NVS des rolling codes **et** suffixes des topics MQTT) ne doivent
-  **pas changer** après appairage des volets, sous peine de devoir ré-appairer.
-  Même chose pour un effacement complet de la flash (`pio run -t erase`).
+- Dans la table `CHANNELS`, les champs `address` et `id` (clé NVS du
+  rolling code **et** suffixe du topic MQTT) ne doivent **pas changer**
+  après appairage des volets, sous peine de devoir ré-appairer. Même chose
+  pour un effacement complet de la flash (`pio run -t erase`).
 - Le moniteur série passe par le port USB « UART » de la carte ; pour le port
   USB natif, activer les build_flags CDC commentés dans `platformio.ini`.
 - Documentation utilisateur en **français**, dans `docs/`.
