@@ -29,8 +29,11 @@ bool haMqttIsConnected();
 void haMqttPrintStatus();
 
 // Ouvre le portail de configuration à la demande (commande série `config`
-// ou bouton « Changer de WiFi » de l'interface web)
+// ou bouton « Changer de WiFi » de l'interface web).
+// IMPORTANT : appeler webUiStop() avant — le portail utilise le port 80.
 void haMqttStartConfigPortal();
+// Portail de configuration actuellement ouvert ?
+bool haMqttIsPortalActive();
 // Efface WiFi + MQTT (PAS les rolling codes) puis redémarre (`netreset`)
 void haMqttResetNetwork();
 

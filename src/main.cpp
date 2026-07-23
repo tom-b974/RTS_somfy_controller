@@ -193,6 +193,7 @@ void handleLine(String line) {
     return;
   }
   if (line == "config") {
+    webUiStop();  // le portail a besoin du port 80
     haMqttStartConfigPortal();
     return;
   }

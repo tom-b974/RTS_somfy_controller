@@ -11,6 +11,9 @@ WebServer server(80);
 ShutterCommandHandler commandHandler = nullptr;
 RadioStatusProvider radioStatusProvider = nullptr;
 bool started = false;
+// Demande d'ouverture du portail reçue : traitée dans webUiLoop, hors du
+// handler HTTP, pour que la réponse parte avant l'arrêt du serveur.
+bool portalRequested = false;
 
 // Échappe une valeur pour un attribut value="..." HTML
 String htmlEscape(const String &value) {
@@ -130,9 +133,7 @@ void handlePortalRequest() {
                 "<p>&#128246; Portail ouvert : connectez-vous au WiFi"
                 " <b>RTS-Somfy-Config</b> puis ouvrez"
                 " <b>http://192.168.4.1/</b></p></body>"));
-  // Laisse le temps a la reponse HTTP de partir avant de couper le WiFi
-  delay(300);
-  haMqttStartConfigPortal();
+  portalRequested = true;  // traite dans webUiLoop, apres la reponse
 }
 
 void handleCmd() {
@@ -203,12 +204,22 @@ void webUiSetup(ShutterCommandHandler handler, RadioStatusProvider radioStatus) 
 }
 
 void webUiLoop() {
+  // Ouverture du portail demandée depuis la page /config : on libère le
+  // port 80 AVANT de démarrer le portail (sinon son serveur ne peut pas
+  // s'y attacher et le téléphone ne voit jamais la page).
+  if (portalRequested) {
+    portalRequested = false;
+    webUiStop();
+    haMqttStartConfigPortal();
+    return;
+  }
+
   // Le portail de configuration (WiFiManager) utilise aussi le port 80 :
-  // on libère le serveur quand le WiFi tombe, et on le relance une fois
-  // reconnecté.
-  if (started && WiFi.status() != WL_CONNECTED) {
-    server.stop();
-    started = false;
+  // on reste coupé tant qu'il est actif (même si le WiFi maison est
+  // toujours connecté en parallèle), et quand le WiFi tombe.
+  if (haMqttIsPortalActive() ||
+      (started && WiFi.status() != WL_CONNECTED)) {
+    webUiStop();
     return;
   }
 
@@ -222,6 +233,10 @@ void webUiLoop() {
     server.on("/api/netcfg", HTTP_POST, handleNetcfgSave);
     server.on("/api/portal", HTTP_POST, handlePortalRequest);
     server.on("/api/status", handleStatus);
+    server.onNotFound([]() {
+      server.sendHeader("Location", "/");
+      server.send(302, "text/plain", "");
+    });
     server.begin();
     started = true;
     Serial.print(F("[Web] Interface disponible sur http://"));
@@ -229,4 +244,12 @@ void webUiLoop() {
     Serial.println(F("/"));
   }
   server.handleClient();
+}
+
+void webUiStop() {
+  if (started) {
+    server.stop();
+    started = false;
+    Serial.println(F("[Web] Interface arretee (port 80 libere)."));
+  }
 }

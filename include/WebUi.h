@@ -23,3 +23,5 @@ using RadioStatusProvider = bool (*)();
 
 void webUiSetup(ShutterCommandHandler handler, RadioStatusProvider radioStatus);
 void webUiLoop();
+// Libère le port 80 (obligatoire avant d'ouvrir le portail WiFiManager)
+void webUiStop();

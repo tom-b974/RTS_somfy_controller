@@ -51,7 +51,9 @@ String commandTopic(size_t channel) {
 
 void loadNetworkConfig() {
   Preferences prefs;
-  if (prefs.begin(NETCFG_NAMESPACE, /*readOnly=*/true)) {
+  // readOnly=false : cree le namespace au premier boot (sinon nvs_open
+  // logue une erreur NOT_FOUND sans gravite mais trompeuse)
+  if (prefs.begin(NETCFG_NAMESPACE, /*readOnly=*/false)) {
     mqttHost = prefs.getString("host", "");
     mqttPort = prefs.getUShort("port", 1883);
     mqttUser = prefs.getString("user", "");
@@ -345,9 +347,18 @@ void haMqttPrintStatus() {
 }
 
 void haMqttStartConfigPortal() {
+  if (wifiManager.getConfigPortalActive()) {
+    Serial.println(F("[Config] Portail deja actif."));
+    printPortalHint();
+    return;
+  }
   Serial.println(F("[Config] Ouverture du portail de configuration..."));
   printPortalHint();
   wifiManager.startConfigPortal(CONFIG_AP_SSID);
+}
+
+bool haMqttIsPortalActive() {
+  return wifiManager.getConfigPortalActive();
 }
 
 void haMqttResetNetwork() {
