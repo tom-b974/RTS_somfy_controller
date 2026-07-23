@@ -22,7 +22,10 @@ Sous Windows, si `pio` n'est pas dans le PATH :
 - `src/HaMqtt.cpp` + `include/HaMqtt.h` — WiFi + MQTT + découverte Home
   Assistant (5 covers, LWT). Compile en no-op si `include/secrets.h` est
   absent (copie locale de `secrets.example.h`, git-ignorée ; la CI en crée
-  une factice).
+  une factice). MQTT désactivable (`MQTT_HOST` vide), découverte HA
+  désactivable (`HA_DISCOVERY_ENABLED` dans config.h).
+- `src/WebUi.cpp` + `include/WebUi.h` — interface web embarquée + API HTTP
+  (port 80, sans authentification : LAN uniquement). No-op sans secrets.h.
 - `src/CC1101.cpp` + `include/CC1101.h` — pilote CC1101 minimal **écrit pour
   ce projet** : OOK 433,42 MHz, mode série asynchrone (la trame RTS est
   bit-bangée sur GDO0 pendant que la radio est en TX). Ne pas remplacer par

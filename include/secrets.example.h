@@ -12,7 +12,10 @@
 #define WIFI_SSID "MonReseau"
 #define WIFI_PASSWORD "MotDePasseWifi"
 
-// Broker MQTT (Mosquitto sur le Raspberry Pi Home Assistant)
+// Broker MQTT (Mosquitto sur le Raspberry Pi Home Assistant).
+// Laisser MQTT_HOST vide ("") pour désactiver complètement MQTT :
+// le contrôle passe alors par l'interface web embarquée / API HTTP
+// (voir docs/INTEGRATIONS.md).
 #define MQTT_HOST "192.168.1.10"
 #define MQTT_PORT 1883
 

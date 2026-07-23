@@ -24,9 +24,11 @@ Home Assistant tourne sur un **Raspberry Pi**. L'ESP32-S3 se connecte
 - [ ] Position estimée par temps de course (optionnel — RTS est
       unidirectionnel, le moteur ne renvoie jamais son état)
 
-## Phase 3 — Confort (idées)
+## Phase 3 — Confort
 
-- [ ] Commandes groupées (« tous les volets »)
+- [x] Commandes groupées (télécommande générale, canal 0)
+- [x] Interface web embarquée + API HTTP (contrôle sans Home Assistant,
+      voir [INTEGRATIONS.md](INTEGRATIONS.md))
+- [x] MQTT générique (découverte HA désactivable, MQTT désactivable)
 - [ ] OTA (mise à jour du firmware par WiFi)
-- [ ] Interface web embarquée de secours
 - [ ] CI : vérification de format (clang-format) en plus de la compilation

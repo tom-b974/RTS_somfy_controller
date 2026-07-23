@@ -16,6 +16,7 @@
 
 #include "CC1101.h"
 #include "HaMqtt.h"
+#include "WebUi.h"
 #include "config.h"
 
 namespace {
@@ -32,6 +33,10 @@ void setStatusLed(uint8_t r, uint8_t g, uint8_t b) {
   if (PIN_RGB_LED >= 0) {
     neopixelWrite(static_cast<uint8_t>(PIN_RGB_LED), r, g, b);
   }
+}
+
+bool radioStatusForWeb() {
+  return radioOk;
 }
 
 // Ré-affiche l'état courant de la radio (après un flash d'activité)
@@ -242,6 +247,7 @@ void setup() {
   }
   checkRadio();
   haMqttSetup(transmit);  // les commandes MQTT passent par transmit()
+  webUiSetup(transmit, radioStatusForWeb);  // idem pour l'interface web
   printHelp();
 }
 
@@ -280,4 +286,5 @@ void loop() {
   }
 
   haMqttLoop();
+  webUiLoop();
 }

@@ -25,6 +25,12 @@ unsigned long lastMqttAttempt = 0;
 bool wifiWasConnected = false;
 bool mqttWasConnected = false;
 
+// MQTT est optionnel : MQTT_HOST vide dans secrets.h = pas de broker,
+// le contrôle passe par l'interface web / API HTTP (docs/INTEGRATIONS.md).
+bool mqttEnabled() {
+  return MQTT_HOST[0] != '\0';
+}
+
 String availabilityTopic() {
   return String(MQTT_BASE_TOPIC) + "/availability";
 }
@@ -38,6 +44,11 @@ String commandTopic(size_t channel) {
 // Sans state_topic, HA gère les covers en mode « optimiste » — normal,
 // RTS est unidirectionnel, le moteur ne renvoie jamais sa position.
 void publishDiscovery() {
+  if (!HA_DISCOVERY_ENABLED) {
+    Serial.println(F("[MQTT] Decouverte HA desactivee (HA_DISCOVERY_ENABLED"
+                     " = false) : broker MQTT generique."));
+    return;
+  }
   for (size_t i = 0; i < REMOTE_COUNT; i++) {
     char topic[96];
     snprintf(topic, sizeof(topic), "%s/cover/%s/%s/config",
@@ -144,10 +155,15 @@ void haMqttSetup(ShutterCommandHandler handler) {
   Serial.print(WIFI_SSID);
   Serial.println(F("..."));
 
-  mqtt.setServer(MQTT_HOST, MQTT_PORT);
-  mqtt.setCallback(onMqttMessage);
-  mqtt.setBufferSize(768);   // les payloads de decouverte depassent les 256 o par defaut
-  mqtt.setSocketTimeout(3);  // limite le blocage si le broker est injoignable
+  if (mqttEnabled()) {
+    mqtt.setServer(MQTT_HOST, MQTT_PORT);
+    mqtt.setCallback(onMqttMessage);
+    mqtt.setBufferSize(768);   // payloads de decouverte > 256 o par defaut
+    mqtt.setSocketTimeout(3);  // limite le blocage si broker injoignable
+  } else {
+    Serial.println(F("[MQTT] Desactive (MQTT_HOST vide) : controle via"
+                     " l'interface web / API HTTP."));
+  }
 }
 
 void haMqttLoop() {
@@ -159,7 +175,7 @@ void haMqttLoop() {
     Serial.println(F("[WiFi] Connexion perdue, reconnexion auto..."));
   }
   wifiWasConnected = wifiConnected;
-  if (!wifiConnected) {
+  if (!wifiConnected || !mqttEnabled()) {
     return;
   }
 
@@ -181,7 +197,7 @@ void haMqttLoop() {
 }
 
 bool haMqttIsConnected() {
-  return WiFi.status() == WL_CONNECTED && mqtt.connected();
+  return mqttEnabled() && WiFi.status() == WL_CONNECTED && mqtt.connected();
 }
 
 void haMqttPrintStatus() {
@@ -196,7 +212,9 @@ void haMqttPrintStatus() {
   } else {
     Serial.println(F("WiFi  : non connecte (tentative en cours...)"));
   }
-  if (mqtt.connected()) {
+  if (!mqttEnabled()) {
+    Serial.println(F("MQTT  : desactive (MQTT_HOST vide)"));
+  } else if (mqtt.connected()) {
     Serial.print(F("MQTT  : connecte au broker "));
     Serial.print(MQTT_HOST);
     Serial.print(F(":"));

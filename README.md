@@ -18,6 +18,10 @@ NVS — les volets le voient comme des télécommandes Somfy authentiques.
 - 🎛️ **4 volets + commande générale**, monter / descendre / stop-favori
 - 🏠 **Home Assistant** : découverte MQTT automatique (les volets apparaissent
   seuls comme entités `cover`), disponibilité online/offline (LWT)
+- 🌐 **Interface web embarquée + API HTTP** : contrôle depuis un navigateur
+  ou un script, sans hub ni broker — HA n'est pas obligatoire
+- 📡 **MQTT générique** : compatible Domoticz, OpenHAB, ioBroker…
+  (découverte HA désactivable)
 - 🔧 **CLI série** pour les tests, l'appairage et le diagnostic
   (`status`, surveillance SPI continue, rolling codes visibles)
 - 💡 **LED d'état** : vert = radio OK, rouge = problème SPI, flash bleu = envoi
@@ -91,6 +95,19 @@ L'ESP32 se connecte au broker Mosquitto et publie sa configuration en
 > ⚠️ Somfy RTS est **unidirectionnel** : le moteur ne renvoie jamais sa
 > position. Les entités fonctionnent en mode « optimiste ».
 
+## 🔌 Sans Home Assistant
+
+HA est optionnel — quatre modes de pilotage indépendants
+([docs/INTEGRATIONS.md](docs/INTEGRATIONS.md)) :
+
+- **Interface web embarquée** : `http://<IP-de-l'ESP32>/` — boutons
+  ▲ ■ ▼ dans le navigateur, zéro hub ;
+- **API HTTP** : `POST /api/cmd?ch=volet1&a=up`, `GET /api/status` —
+  scripts, Node-RED, Jeedom… ;
+- **MQTT générique** : topics `somfy_rts/<canal>/set` avec n'importe quel
+  broker (`HA_DISCOVERY_ENABLED = false` pour couper la découverte HA) ;
+- **CLI série** : sans aucun réseau.
+
 ## 📦 Boîtier 3D
 
 CAO du boîtier (Fusion 360) dans [hardware/](hardware/) : sources `.f3d` +
@@ -107,7 +124,8 @@ CAO du boîtier (Fusion 360) dans [hardware/](hardware/) : sources `.f3d` +
 ├── src/
 │   ├── main.cpp            # CLI série + orchestration
 │   ├── CC1101.cpp          # OOK 433,42 MHz, mode série asynchrone
-│   └── HaMqtt.cpp          # WiFi, MQTT, découverte HA, LWT
+│   ├── HaMqtt.cpp          # WiFi, MQTT, découverte HA, LWT
+│   └── WebUi.cpp           # Interface web embarquée + API HTTP
 ├── docs/                   # Documentation (français)
 ├── hardware/               # CAO du boîtier (.f3d/.step/.stl)
 └── platformio.ini

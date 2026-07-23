@@ -94,7 +94,7 @@ constexpr int8_t PIN_RGB_LED = 38;
 // fichier, le firmware compile en mode CLI série uniquement.
 // ============================================================
 
-constexpr const char *FIRMWARE_VERSION = "0.2.0";
+constexpr const char *FIRMWARE_VERSION = "0.3.0";
 
 constexpr const char *MQTT_CLIENT_ID = "somfy-rts-controller";
 // Préfixe des topics de commande/disponibilité (ex. somfy_rts/volet1/set)
@@ -103,6 +103,12 @@ constexpr const char *MQTT_BASE_TOPIC = "somfy_rts";
 constexpr const char *HA_DISCOVERY_PREFIX = "homeassistant";
 // Nom de l'appareil qui regroupe les 5 covers dans Home Assistant
 constexpr const char *DEVICE_NAME = "Somfy RTS Controller";
+
+// Publier la découverte Home Assistant. Mettre false pour utiliser un
+// broker MQTT générique (Domoticz, OpenHAB, Jeedom, Node-RED...) : les
+// topics de commande restent identiques, seule l'auto-configuration
+// HA disparaît. Voir docs/INTEGRATIONS.md.
+constexpr bool HA_DISCOVERY_ENABLED = true;
 
 // ============================================================
 // Divers
