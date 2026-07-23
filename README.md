@@ -15,10 +15,10 @@ NVS — les volets le voient comme des télécommandes Somfy authentiques.
 
 ## ✨ Fonctionnalités
 
-- 🎛️ **Canaux configurables** : 4 volets + une générale par défaut, mais
-  une simple table dans `config.h` définit les vôtres (2 volets, 8 volets,
-  zéro ou plusieurs générales…) — CLI, web, API et Home Assistant
-  s'adaptent automatiquement
+- 🎛️ **Canaux gérés depuis le navigateur** : ajoutez, renommez, supprimez
+  vos volets et générales sur la page web de l'ESP32, comme sur un produit
+  fini — adresses radio auto-générées, entités Home Assistant créées et
+  retirées en direct, zéro modification de code
 - 🏠 **Home Assistant** : découverte MQTT automatique (les volets apparaissent
   seuls comme entités `cover`), disponibilité online/offline (LWT)
 - 🌐 **Interface web embarquée + API HTTP** : contrôle depuis un navigateur
@@ -107,23 +107,20 @@ Procédure complète, rolling codes et dépannage : [docs/PAIRING.md](docs/PAIRI
 
 ## 🧩 Adapter à votre installation
 
-Le nombre de volets et de télécommandes « générales » est défini par la
-table `CHANNELS` de [include/config.h](include/config.h) — une ligne par
-télécommande virtuelle :
+**Tout se fait depuis l'interface web**, comme sur un produit du commerce :
+la page **`http://<IP-de-l'ESP32>/config`** permet d'**ajouter**,
+**renommer** et **supprimer** des canaux (volets, générales) — la liste
+vit dans la flash de l'ESP32, les adresses radio sont auto-générées
+(uniques par appareil), et la CLI, l'interface web, l'API et Home
+Assistant se mettent à jour instantanément (entités créées/retirées).
 
-```cpp
-constexpr ChannelConfig CHANNELS[] = {
-    // adresse   id (NVS+MQTT)  nom affiché        touche CLI
-    {0x17A001, "volet1",  "Volet 1",          '1'},
-    {0x17A002, "volet2",  "Volet 2",          '2'},
-    {0x17A005, "general", "Volets (general)", '0'},
-    // → ajoutez/retirez des lignes selon votre logement
-};
-```
+Après un ajout : appairez le canal à son volet (bouton PROG de la
+télécommande d'origine, puis « prog » sur la page volets). Une
+« générale » est un canal ordinaire appairé sur plusieurs moteurs.
+Supprimer un canal retire son entité HA et son rolling code.
 
-Contraintes : `address` et `id` **uniques**, et à ne **plus changer après
-appairage** (rolling codes). Une « générale » est un canal ordinaire
-appairé sur plusieurs moteurs.
+La table `DEFAULT_CHANNELS` de [include/config.h](include/config.h)
+(4 volets + 1 générale) ne sert qu'au **tout premier démarrage**.
 
 ## 🏠 Home Assistant
 

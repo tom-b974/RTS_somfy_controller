@@ -37,19 +37,23 @@ Sous Windows, si `pio` n'est pas dans le PATH :
   SmartRC-CC1101-Driver-Lib sans raison.
 - `Somfy_Remote_Lib` (lib_deps) — protocole RTS + `NVSRollingCodeStorage`
   (rolling codes persistés en NVS).
-- `include/config.h` — toute la configuration : broches, fréquence, et la
-  table `CHANNELS` (une ligne par télécommande virtuelle : adresse, id
-  NVS/MQTT, nom, touche CLI — nombre de volets/générales librement
-  modifiable, toutes les interfaces s'y adaptent).
+- `src/Channels.cpp` + `include/Channels.h` — liste des canaux en NVS
+  (namespace `chancfg`), gérée depuis la page web `/config` (ajout,
+  renommage, suppression). Adresses auto-générées (MAC + slot jamais
+  réutilisé). Callback `channelsSetOnChange` → main reconstruit les
+  SomfyRemote et rafraîchit la découverte HA.
+- `include/config.h` — broches, fréquence, MQTT, et `DEFAULT_CHANNELS`
+  (canaux d'usine importés au tout premier démarrage uniquement).
 - `hardware/` — CAO du boîtier (Fusion 360) : committer source `.f3d` +
   export `.step`, STL regénérés dans `hardware/print/` (voir son README).
 
 ## Contraintes importantes
 
-- Dans la table `CHANNELS`, les champs `address` et `id` (clé NVS du
-  rolling code **et** suffixe du topic MQTT) ne doivent **pas changer**
-  après appairage des volets, sous peine de devoir ré-appairer. Même chose
-  pour un effacement complet de la flash (`pio run -t erase`).
+- Les `address`/`id` des canaux sont figés à la création (gérés par
+  Channels.cpp) ; ne jamais les modifier après appairage sous peine de
+  ré-appairage. Un effacement complet de la flash (`pio run -t erase`)
+  perd canaux ET rolling codes. `DEFAULT_CHANNELS` ne sert qu'au premier
+  boot : le modifier ensuite est sans effet (la NVS fait foi).
 - Le moniteur série passe par le port USB « UART » de la carte ; pour le port
   USB natif, activer les build_flags CDC commentés dans `platformio.ini`.
 - Documentation utilisateur en **français**, dans `docs/`.

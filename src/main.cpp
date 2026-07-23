@@ -16,6 +16,7 @@
 #include <SomfyRemote.h>
 
 #include "CC1101.h"
+#include "Channels.h"
 #include "HaMqtt.h"
 #include "WebUi.h"
 #include "config.h"
@@ -49,12 +50,38 @@ void showRadioStatusLed() {
   }
 }
 
-// Une télécommande virtuelle par entrée de la table CHANNELS (config.h)
-NVSRollingCodeStorage *rollingCodeStorages[REMOTE_COUNT];
-SomfyRemote *remotes[REMOTE_COUNT];
+// Une télécommande virtuelle par canal (liste gérée en NVS via
+// l'interface web — voir Channels.h). Reconstruites à chaque
+// modification de la liste.
+NVSRollingCodeStorage *rollingCodeStorages[MAX_CHANNELS];
+SomfyRemote *remotes[MAX_CHANNELS];
+size_t builtRemotes = 0;
 String inputLine;
 unsigned long lastRadioPoll = 0;
 uint8_t radioMissCount = 0;
+
+void rebuildRemotes() {
+  for (size_t i = 0; i < builtRemotes; i++) {
+    delete remotes[i];
+    delete rollingCodeStorages[i];
+  }
+  builtRemotes = channelCount();
+  for (size_t i = 0; i < builtRemotes; i++) {
+    rollingCodeStorages[i] =
+        new NVSRollingCodeStorage(NVS_NAMESPACE, channelAt(i).id.c_str());
+    remotes[i] = new SomfyRemote(PIN_CC1101_GDO0, channelAt(i).address,
+                                 rollingCodeStorages[i]);
+    remotes[i]->setup();  // GDO0 en sortie, niveau bas
+  }
+}
+
+// Après ajout/renommage/suppression d'un canal : reconstruit les
+// télécommandes (les pointeurs vers les ids ont pu changer) et met
+// à jour les entités Home Assistant.
+void onChannelsChanged() {
+  rebuildRemotes();
+  haMqttRefreshDiscovery();
+}
 
 const char *commandLabel(Command command) {
   switch (command) {
@@ -76,11 +103,11 @@ void printHelp() {
   Serial.println(F("=== RTS Somfy Controller ==="));
   Serial.println(F("Commandes (valider par Entree) :"));
   Serial.println(F("  <canal><action>, canaux :"));
-  for (size_t i = 0; i < REMOTE_COUNT; i++) {
+  for (size_t i = 0; i < channelCount(); i++) {
     Serial.print(F("     "));
-    Serial.print(CHANNELS[i].cliKey);
+    Serial.print(channelAt(i).cliKey);
     Serial.print(F(" = "));
-    Serial.println(CHANNELS[i].name);
+    Serial.println(channelAt(i).name);
   }
   Serial.println(F("  actions :"));
   Serial.println(F("     u = monter (Up)"));
@@ -93,9 +120,13 @@ void printHelp() {
   Serial.println(F("  config   : portail de configuration WiFi/MQTT"));
   Serial.println(F("  netreset : effacer la config reseau et redemarrer"));
   Serial.println(F("  help     : afficher cette aide"));
-  Serial.print(F("Exemple : "));
-  Serial.print(CHANNELS[0].cliKey);
-  Serial.println(F("u pour monter le premier canal"));
+  if (channelCount() > 0) {
+    Serial.print(F("Exemple : "));
+    Serial.print(channelAt(0).cliKey);
+    Serial.println(F("u pour monter le premier canal"));
+  }
+  Serial.println(F("Gestion des canaux (ajout/suppression) : page /config"
+                   " de l'interface web."));
   Serial.println(F("NB : RTS est unidirectionnel, le seul accuse de reception"));
   Serial.println(F("     possible est le mouvement du volet."));
   Serial.println();
@@ -108,7 +139,7 @@ uint16_t peekNextRollingCode(size_t index) {
   Preferences prefs;
   uint16_t code = 0;  // 0 = cle pas encore creee (premier envoi a venir)
   if (prefs.begin(NVS_NAMESPACE, /*readOnly=*/true)) {
-    code = prefs.getUShort(CHANNELS[index].id, code);
+    code = prefs.getUShort(channelAt(index).id.c_str(), code);
     prefs.end();
   }
   return code;
@@ -139,11 +170,11 @@ void transmit(size_t index, Command command) {
                      " tapez 'check'."));
   }
 
-  Serial.print(CHANNELS[index].name);
+  Serial.print(channelAt(index).name);
   Serial.print(F(" -> "));
   Serial.print(commandLabel(command));
   Serial.print(F(" | telecommande 0x"));
-  Serial.print(CHANNELS[index].address, HEX);
+  Serial.print(channelAt(index).address, HEX);
   Serial.print(F(" | rolling code "));
   Serial.println(peekNextRollingCode(index));
 
@@ -172,10 +203,12 @@ void printStatus() {
     Serial.println(F("Radio : CC1101 INTROUVABLE (verifier le cablage SPI)"));
   }
   haMqttPrintStatus();
-  for (size_t i = 0; i < REMOTE_COUNT; i++) {
-    Serial.print(CHANNELS[i].name);
-    Serial.print(F(" : telecommande 0x"));
-    Serial.print(CHANNELS[i].address, HEX);
+  for (size_t i = 0; i < channelCount(); i++) {
+    Serial.print(channelAt(i).name);
+    Serial.print(F(" ("));
+    Serial.print(channelAt(i).id);
+    Serial.print(F(") : telecommande 0x"));
+    Serial.print(channelAt(i).address, HEX);
     Serial.print(F(", prochain rolling code "));
     Serial.println(peekNextRollingCode(i));
   }
@@ -212,28 +245,26 @@ void handleLine(String line) {
   }
 
   if (line.length() == 2) {
-    for (size_t i = 0; i < REMOTE_COUNT; i++) {
-      if (line[0] != CHANNELS[i].cliKey) {
-        continue;
-      }
+    const int found = channelIndexByKey(line[0]);
+    if (found >= 0) {
+      const size_t index = static_cast<size_t>(found);
       switch (line[1]) {
         case 'u':
-          transmit(i, Command::Up);
+          transmit(index, Command::Up);
           return;
         case 'd':
-          transmit(i, Command::Down);
+          transmit(index, Command::Down);
           return;
         case 's':
         case 'm':
-          transmit(i, Command::My);
+          transmit(index, Command::My);
           return;
         case 'p':
-          transmit(i, Command::Prog);
+          transmit(index, Command::Prog);
           return;
         default:
           break;
       }
-      break;
     }
   }
 
@@ -256,13 +287,9 @@ void setup() {
     prefs.end();
   }
 
-  for (size_t i = 0; i < REMOTE_COUNT; i++) {
-    rollingCodeStorages[i] =
-        new NVSRollingCodeStorage(NVS_NAMESPACE, CHANNELS[i].id);
-    remotes[i] = new SomfyRemote(PIN_CC1101_GDO0, CHANNELS[i].address,
-                                 rollingCodeStorages[i]);
-    remotes[i]->setup();  // GDO0 en sortie, niveau bas
-  }
+  channelsSetup();  // charge la liste des canaux (ou importe l'usine)
+  channelsSetOnChange(onChannelsChanged);
+  rebuildRemotes();
 
   if (!radio.begin(CC1101_FREQUENCY_MHZ, PIN_CC1101_SCK, PIN_CC1101_MISO,
                    PIN_CC1101_MOSI)) {

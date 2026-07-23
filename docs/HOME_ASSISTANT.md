@@ -48,8 +48,9 @@ Vérifiez ensuite dans le moniteur série (facultatif) :
 
 Un appareil **« Somfy RTS Controller »** (Paramètres → Appareils et services →
 MQTT) avec une entité `cover` par canal — par défaut **Volet 1** à
-**Volet 4** et **Volets (general)** (la télécommande générale ; la liste
-suit la table `CHANNELS` de `config.h`). Boutons monter / stop / descendre.
+**Volet 4** et **Volets (general)** (la télécommande générale). Boutons
+monter / stop / descendre. Ajoutez/renommez/supprimez des canaux sur la
+page `/config` de l'ESP32 : les entités HA suivent immédiatement.
 
 > **Pas de position réelle** : Somfy RTS est unidirectionnel, le moteur ne
 > renvoie jamais son état. Les covers sont en mode « optimiste » : HA suppose

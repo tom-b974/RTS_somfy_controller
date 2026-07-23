@@ -29,8 +29,9 @@ Home Assistant tourne sur un **Raspberry Pi**. L'ESP32-S3 se connecte
 ## Phase 3 — Confort
 
 - [x] Commandes groupées (télécommande générale, canal 0)
-- [x] Canaux entièrement configurables (table `CHANNELS` dans config.h :
-      nombre de volets et de générales libre)
+- [x] Canaux gérés depuis l'interface web (ajout/renommage/suppression,
+      persistés en NVS, adresses auto-générées, entités HA synchronisées —
+      config.h ne fournit que les canaux du premier démarrage)
 - [x] Interface web embarquée + API HTTP (contrôle sans Home Assistant,
       voir [INTEGRATIONS.md](INTEGRATIONS.md))
 - [x] MQTT générique (découverte HA désactivable, MQTT désactivable)

@@ -5,6 +5,7 @@
 #include <WiFi.h>
 #include <WiFiManager.h>
 
+#include "Channels.h"
 #include "config.h"
 
 namespace {
@@ -46,7 +47,7 @@ String availabilityTopic() {
 }
 
 String commandTopic(size_t channel) {
-  return String(MQTT_BASE_TOPIC) + "/" + CHANNELS[channel].id + "/set";
+  return String(MQTT_BASE_TOPIC) + "/" + channelAt(channel).id + "/set";
 }
 
 void loadNetworkConfig() {
@@ -114,10 +115,10 @@ void publishDiscovery() {
                      " = false) : broker MQTT generique."));
     return;
   }
-  for (size_t i = 0; i < REMOTE_COUNT; i++) {
+  for (size_t i = 0; i < channelCount(); i++) {
     char topic[96];
     snprintf(topic, sizeof(topic), "%s/cover/%s/%s/config",
-             HA_DISCOVERY_PREFIX, MQTT_BASE_TOPIC, CHANNELS[i].id);
+             HA_DISCOVERY_PREFIX, MQTT_BASE_TOPIC, channelAt(i).id.c_str());
 
     char payload[512];
     snprintf(payload, sizeof(payload),
@@ -130,14 +131,15 @@ void publishDiscovery() {
              "\"dev\":{\"ids\":[\"%s\"],\"name\":\"%s\","
              "\"mdl\":\"ESP32-S3 + CC1101 (E07-M1101D)\","
              "\"mf\":\"DIY\",\"sw\":\"%s\"}}",
-             CHANNELS[i].name, MQTT_BASE_TOPIC, CHANNELS[i].id,
-             commandTopic(i).c_str(), availabilityTopic().c_str(),
-             MQTT_BASE_TOPIC, DEVICE_NAME, FIRMWARE_VERSION);
+             channelAt(i).name.c_str(), MQTT_BASE_TOPIC,
+             channelAt(i).id.c_str(), commandTopic(i).c_str(),
+             availabilityTopic().c_str(), MQTT_BASE_TOPIC, DEVICE_NAME,
+             FIRMWARE_VERSION);
 
     mqtt.publish(topic, payload, /*retained=*/true);
   }
   Serial.print(F("[MQTT] Decouverte Home Assistant publiee ("));
-  Serial.print(REMOTE_COUNT);
+  Serial.print(channelCount());
   Serial.println(F(" covers)."));
 }
 
@@ -151,7 +153,7 @@ void onMqttMessage(char *topic, byte *payload, unsigned int length) {
     message[i] = static_cast<char>(toupper(payload[i]));
   }
 
-  for (size_t channel = 0; channel < REMOTE_COUNT; channel++) {
+  for (size_t channel = 0; channel < channelCount(); channel++) {
     if (commandTopic(channel) != topic) {
       continue;
     }
@@ -174,7 +176,7 @@ void onMqttMessage(char *topic, byte *payload, unsigned int length) {
     Serial.print(F("[MQTT] Commande "));
     Serial.print(message);
     Serial.print(F(" recue pour "));
-    Serial.println(CHANNELS[channel].id);
+    Serial.println(channelAt(channel).id);
     if (commandHandler != nullptr) {
       commandHandler(channel, command);
     }
@@ -393,4 +395,23 @@ String haMqttGetPassword() {
 void haMqttSetConfig(const String &host, uint16_t port, const String &user,
                      const String &password) {
   saveNetworkConfig(host.c_str(), port, user.c_str(), password.c_str());
+}
+
+void haMqttRefreshDiscovery() {
+  if (mqtt.connected()) {
+    publishDiscovery();
+  }
+}
+
+void haMqttRemoveChannelDiscovery(const String &id) {
+  if (!HA_DISCOVERY_ENABLED || !mqtt.connected()) {
+    return;
+  }
+  char topic[96];
+  snprintf(topic, sizeof(topic), "%s/cover/%s/%s/config", HA_DISCOVERY_PREFIX,
+           MQTT_BASE_TOPIC, id.c_str());
+  // Payload retenu vide : Home Assistant supprime l'entité
+  mqtt.publish(topic, "", /*retained=*/true);
+  Serial.print(F("[MQTT] Entite HA retiree pour "));
+  Serial.println(id);
 }

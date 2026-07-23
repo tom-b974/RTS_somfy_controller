@@ -37,6 +37,11 @@ bool haMqttIsPortalActive();
 // Efface WiFi + MQTT (PAS les rolling codes) puis redémarre (`netreset`)
 void haMqttResetNetwork();
 
+// Republication de la découverte HA (après ajout/renommage de canal)
+void haMqttRefreshDiscovery();
+// Retire l'entité HA d'un canal supprimé (payload retenu vide)
+void haMqttRemoveChannelDiscovery(const String &id);
+
 // Lecture/écriture de la configuration MQTT (utilisées par la page
 // ⚙ Réseau de l'interface web ; l'écriture persiste en NVS et
 // reconnecte MQTT à chaud)
