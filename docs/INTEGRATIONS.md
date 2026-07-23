@@ -6,19 +6,24 @@ de pilotage indépendants, du plus simple au plus intégré.
 | Mode | Prérequis | Pour qui |
 |---|---|---|
 | [CLI série](#1-cli-série) | Un câble USB | Tests, appairage, dépannage |
-| [Interface web](#2-interface-web-embarquée) | WiFi (`secrets.h`) | Contrôle au doigt depuis un navigateur, zéro hub |
-| [API HTTP](#3-api-http) | WiFi (`secrets.h`) | Scripts, Node-RED, Jeedom, cron… |
+| [Interface web](#2-interface-web-embarquée) | WiFi (portail captif) | Contrôle au doigt depuis un navigateur, zéro hub |
+| [API HTTP](#3-api-http) | WiFi (portail captif) | Scripts, Node-RED, Jeedom, cron… |
 | [MQTT générique](#4-mqtt-générique) | WiFi + un broker | Domoticz, OpenHAB, ioBroker… |
+
+Le WiFi se configure **sans recompiler** : au premier démarrage (ou via la
+commande série `config`), l'ESP32 crée le réseau `RTS-Somfy-Config` —
+s'y connecter ouvre la page de configuration (WiFi + broker MQTT).
 
 ## 1. CLI série
 
-Toujours disponible, même sans `secrets.h` : moniteur série 115200 bauds,
-commandes `1u`/`1d`/`1s`/`1p` (volets 1-4), `0…` (générale), `check`,
-`status`, `help`. Voir [PAIRING.md](PAIRING.md).
+Toujours disponible, même sans WiFi configuré : moniteur série 115200
+bauds, commandes `1u`/`1d`/`1s`/`1p` (volets 1-4), `0…` (générale),
+`check`, `status`, `config`, `netreset`, `help`. Voir
+[PAIRING.md](PAIRING.md).
 
 ## 2. Interface web embarquée
 
-Avec le WiFi configuré (`include/secrets.h`), l'ESP32 sert une page de
+Une fois le WiFi configuré (portail captif), l'ESP32 sert une page de
 contrôle sur le port 80 : ouvrez **`http://<IP-de-l'ESP32>/`** (l'IP
 s'affiche au boot : `[Web] Interface disponible sur http://...`).
 
@@ -26,8 +31,8 @@ Boutons ▲ ■ ▼ + « prog » (appairage) pour chaque volet et pour la
 générale — depuis n'importe quel navigateur du réseau local (téléphone
 compris ; ajoutez la page à l'écran d'accueil pour un accès en 1 clic).
 
-MQTT n'est pas nécessaire : laissez `MQTT_HOST` vide (`""`) dans
-`secrets.h` pour le désactiver complètement.
+MQTT n'est pas nécessaire : laissez le champ « Broker MQTT » vide dans le
+portail de configuration pour le désactiver complètement.
 
 > ⚠️ L'interface n'a **pas d'authentification** : réseau local uniquement,
 > ne jamais l'exposer sur Internet (pas de redirection de port).
@@ -76,6 +81,7 @@ découverte `homeassistant/...` (tout le reste est identique).
 
 ## Et sans réseau du tout ?
 
-Le firmware compile sans `include/secrets.h` : WiFi, web et MQTT sont alors
-absents et le contrôleur fonctionne en CLI série seule — utile aussi pour
-une première validation radio avant de configurer le réseau.
+Tant que rien n'est configuré dans le portail, le contrôleur fonctionne en
+CLI série seule (le portail se referme au bout de 5 minutes et la radio
+n'est jamais bloquée) — utile pour une première validation radio avant de
+configurer le réseau.

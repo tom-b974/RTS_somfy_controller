@@ -87,14 +87,21 @@ constexpr const char *NVS_NAMESPACE = "somfy";
 constexpr int8_t PIN_RGB_LED = 38;
 
 // ============================================================
-// WiFi / MQTT / Home Assistant (phase 2)
+// WiFi / MQTT / Home Assistant
 //
-// Les identifiants (WiFi, broker) vont dans include/secrets.h,
-// NON versionné — copiez include/secrets.example.h. Sans ce
-// fichier, le firmware compile en mode CLI série uniquement.
+// Aucun identifiant dans le code : WiFi et broker MQTT se
+// configurent depuis le téléphone via le portail captif.
+// Au premier démarrage (ou WiFi introuvable, ou commande série
+// `config`), l'ESP32 crée le réseau WiFi CONFIG_AP_SSID —
+// s'y connecter ouvre la page de configuration (192.168.4.1).
+// Tout est persisté en NVS (namespace "netcfg", distinct des
+// rolling codes). Commande `netreset` pour tout effacer.
 // ============================================================
 
-constexpr const char *FIRMWARE_VERSION = "0.3.0";
+constexpr const char *FIRMWARE_VERSION = "0.4.0";
+
+// Nom du réseau WiFi temporaire du portail de configuration
+constexpr const char *CONFIG_AP_SSID = "RTS-Somfy-Config";
 
 constexpr const char *MQTT_CLIENT_ID = "somfy-rts-controller";
 // Préfixe des topics de commande/disponibilité (ex. somfy_rts/volet1/set)

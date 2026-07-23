@@ -15,7 +15,9 @@ Home Assistant tourne sur un **Raspberry Pi**. L'ESP32-S3 se connecte
 **directement en MQTT** au broker du Pi — voir
 [HOME_ASSISTANT.md](HOME_ASSISTANT.md).
 
-- [x] Connexion WiFi (identifiants dans `include/secrets.h` non versionné)
+- [x] Connexion WiFi par **portail captif** (aucun identifiant dans le
+      code ; WiFi et broker MQTT configurables depuis le téléphone,
+      réouverture auto si le réseau disparaît)
 - [x] Client MQTT vers le broker Mosquitto (reconnexion auto, non bloquant)
 - [x] **Découverte MQTT Home Assistant** : 5 entités `cover` (4 volets +
       générale) regroupées dans un appareil

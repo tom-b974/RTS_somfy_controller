@@ -18,22 +18,28 @@ En résumé, il faut :
 
 ## Configuration du firmware
 
-1. Copiez `include/secrets.example.h` vers `include/secrets.h` (ce fichier
-   est ignoré par git, vos identifiants restent locaux).
-2. Renseignez le WiFi (`WIFI_SSID`, `WIFI_PASSWORD`) et le broker
-   (`MQTT_HOST` = IP du Raspberry Pi, `MQTT_USER`/`MQTT_PASSWORD`).
-3. Compilez et téléversez.
+Tout se fait **depuis le téléphone**, sans toucher au code :
+
+1. Au premier démarrage (ou via la commande série `config`), l'ESP32 crée
+   le réseau WiFi **`RTS-Somfy-Config`** : connectez-vous-y, la page de
+   configuration s'ouvre (sinon `http://192.168.4.1/`).
+2. Choisissez votre WiFi et son mot de passe, puis renseignez le broker
+   MQTT : IP du Raspberry Pi, port 1883, utilisateur/mot de passe.
+3. Validez : l'ESP32 mémorise (flash NVS) et se connecte.
 4. Vérifiez dans le moniteur série :
 
    ```text
-   [WiFi] Connexion a MonReseau...
-   [WiFi] Connecte, IP 192.168.1.42
+   [WiFi] Connecte a MonReseau, IP 192.168.1.42
    [MQTT] Connexion au broker 192.168.1.10:1883...
    [MQTT] Decouverte Home Assistant publiee (5 covers).
    [MQTT] Connecte, en attente de commandes.
    ```
 
    La commande `status` affiche aussi l'état WiFi/MQTT à tout moment.
+
+> Changement de box ou de mot de passe WiFi ? Le portail se rouvre
+> automatiquement après ~2 minutes sans réseau. `netreset` efface toute la
+> configuration réseau (les appairages des volets sont conservés).
 
 ## Ce qui apparaît dans Home Assistant
 
@@ -109,5 +115,5 @@ parti.
 | `[MQTT] Echec (rc=-2)` | Broker injoignable : IP/port, ESP32 et Pi sur le même réseau ? |
 | `[MQTT] Echec (rc=4)` ou `(rc=5)` | Identifiants refusés / non autorisé : `MQTT_USER`/`MQTT_PASSWORD` |
 | Rien dans HA | Intégration MQTT active ? Chercher « Somfy » dans Appareils et services → MQTT |
-| `[WiFi] Desactive : include/secrets.h absent` | Créer `secrets.h` (étape 1 ci-dessus) et recompiler |
+| `MQTT : desactive (aucun broker configure)` | Renseigner le broker via la commande `config` (portail) |
 | Entités « indisponibles » dans HA | L'ESP32 est hors ligne : vérifier alimentation/WiFi (`status` en série) |

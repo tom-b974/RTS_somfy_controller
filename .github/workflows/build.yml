@@ -24,8 +24,5 @@ jobs:
       - name: Installer PlatformIO Core
         run: pip install --upgrade platformio
 
-      - name: Créer un secrets.h factice (pour compiler la partie WiFi/MQTT)
-        run: cp include/secrets.example.h include/secrets.h
-
       - name: Compiler le firmware
         run: pio run

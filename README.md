@@ -25,7 +25,9 @@ NVS — les volets le voient comme des télécommandes Somfy authentiques.
 - 🔧 **CLI série** pour les tests, l'appairage et le diagnostic
   (`status`, surveillance SPI continue, rolling codes visibles)
 - 💡 **LED d'état** : vert = radio OK, rouge = problème SPI, flash bleu = envoi
-- 🔐 Identifiants WiFi/MQTT dans un fichier local **non versionné**
+- 📲 **Configuration sans recompiler** : WiFi et MQTT se règlent depuis le
+  téléphone via un **portail captif** (aucun identifiant dans le code) —
+  changement de box ? Le portail réapparaît tout seul
 - 📴 Sans réseau configuré, fonctionne en mode CLI série seule
 
 ## 🛠️ Matériel
@@ -52,9 +54,6 @@ Prérequis : [VSCode](https://code.visualstudio.com/) +
 git clone https://github.com/VOTRE-COMPTE/RTS_somfy_controller.git
 cd RTS_somfy_controller
 
-# (Optionnel — pour Home Assistant) identifiants WiFi/MQTT locaux
-cp include/secrets.example.h include/secrets.h   # puis éditer
-
 pio run                 # compiler
 pio run -t upload       # téléverser
 pio device monitor      # moniteur série, 115200 bauds
@@ -62,6 +61,21 @@ pio device monitor      # moniteur série, 115200 bauds
 
 Au démarrage, le firmware vérifie la liaison avec le CC1101 :
 `[OK] CC1101 detecte (VERSION = 0x14)`.
+
+### Configuration WiFi + MQTT (sans toucher au code)
+
+Au premier démarrage, l'ESP32 crée le réseau WiFi **`RTS-Somfy-Config`** :
+
+1. Connectez-vous-y avec votre téléphone — la page de configuration s'ouvre
+   (sinon : `http://192.168.4.1/`).
+2. Choisissez votre WiFi, entrez son mot de passe, et renseignez si besoin
+   le broker MQTT (IP du Raspberry, utilisateur, mot de passe — laisser
+   vide pour se passer de MQTT).
+3. Validez : l'ESP32 mémorise tout et se connecte.
+
+Si le WiFi devient introuvable (nouvelle box…), le portail se rouvre
+automatiquement. Commandes série : `config` (rouvrir le portail),
+`netreset` (tout effacer — les appairages des volets sont conservés).
 
 ### Commandes série
 
@@ -72,6 +86,7 @@ Au démarrage, le firmware vérifie la liaison avec le CC1101 :
 | `0u` / `0d` / `0s` | Télécommande générale (tous les volets) |
 | `1p` … `4p`, `0p` | Appairage (bouton Prog) → [docs/PAIRING.md](docs/PAIRING.md) |
 | `check` / `status` / `help` | Diagnostic radio / état complet / aide |
+| `config` / `netreset` | Portail WiFi-MQTT / effacer la config réseau |
 
 ### Appairage d'un volet (résumé)
 
@@ -106,7 +121,8 @@ HA est optionnel — quatre modes de pilotage indépendants
   scripts, Node-RED, Jeedom… ;
 - **MQTT générique** : topics `somfy_rts/<canal>/set` avec n'importe quel
   broker (`HA_DISCOVERY_ENABLED = false` pour couper la découverte HA) ;
-- **CLI série** : sans aucun réseau.
+- **CLI série** : sans aucun réseau (laisser le champ broker vide dans le
+  portail désactive MQTT).
 
 ## 📦 Boîtier 3D
 
@@ -119,12 +135,12 @@ CAO du boîtier (Fusion 360) dans [hardware/](hardware/) : sources `.f3d` +
 ├── include/
 │   ├── config.h            # Broches, fréquence, canaux, topics MQTT
 │   ├── CC1101.h            # Pilote CC1101 minimal (maison)
-│   ├── HaMqtt.h            # Interface WiFi/MQTT/Home Assistant
-│   └── secrets.example.h   # Modèle d'identifiants (copier vers secrets.h)
+│   ├── HaMqtt.h            # Réseau : portail captif, MQTT, découverte HA
+│   └── WebUi.h             # Interface web embarquée + API HTTP
 ├── src/
 │   ├── main.cpp            # CLI série + orchestration
 │   ├── CC1101.cpp          # OOK 433,42 MHz, mode série asynchrone
-│   ├── HaMqtt.cpp          # WiFi, MQTT, découverte HA, LWT
+│   ├── HaMqtt.cpp          # WiFiManager, MQTT, découverte HA, LWT
 │   └── WebUi.cpp           # Interface web embarquée + API HTTP
 ├── docs/                   # Documentation (français)
 ├── hardware/               # CAO du boîtier (.f3d/.step/.stl)

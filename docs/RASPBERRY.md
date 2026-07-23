@@ -60,10 +60,12 @@ L'add-on Mosquitto accepte les comptes Home Assistant :
 
 ## 6. Côté ESP32
 
-Dans `include/secrets.h` : `MQTT_HOST` = IP du Pi (ex. `192.168.1.10`),
-`MQTT_USER "somfy"`, `MQTT_PASSWORD` = mot de passe de l'étape 4.
-Recompiler, téléverser : l'appareil « Somfy RTS Controller » et ses 5 covers
-apparaissent dans **Paramètres → Appareils et services → MQTT**
+Ouvrez le portail de configuration de l'ESP32 (réseau WiFi
+`RTS-Somfy-Config` au premier démarrage, ou commande série `config`) et
+renseignez : broker = IP du Pi (ex. `192.168.1.10`), port 1883,
+utilisateur `somfy` + mot de passe de l'étape 4. Aucune recompilation.
+L'appareil « Somfy RTS Controller » et ses 5 covers apparaissent dans
+**Paramètres → Appareils et services → MQTT**
 (voir [HOME_ASSISTANT.md](HOME_ASSISTANT.md)).
 
 ## 7. Application mobile et accès depuis l'extérieur

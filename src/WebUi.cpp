@@ -1,13 +1,5 @@
 #include "WebUi.h"
 
-#if __has_include("secrets.h")
-#define HAS_SECRETS 1
-#else
-#define HAS_SECRETS 0
-#endif
-
-#if HAS_SECRETS
-
 #include <WebServer.h>
 #include <WiFi.h>
 
@@ -128,10 +120,18 @@ void webUiSetup(ShutterCommandHandler handler, RadioStatusProvider radioStatus) 
 }
 
 void webUiLoop() {
-  // Démarrage paresseux : on attend que le WiFi (géré par HaMqtt) soit là.
+  // Le portail de configuration (WiFiManager) utilise aussi le port 80 :
+  // on libère le serveur quand le WiFi tombe, et on le relance une fois
+  // reconnecté.
+  if (started && WiFi.status() != WL_CONNECTED) {
+    server.stop();
+    started = false;
+    return;
+  }
+
   if (!started) {
     if (WiFi.status() != WL_CONNECTED) {
-      return;
+      return;  // démarrage paresseux : on attend le WiFi
     }
     server.on("/", handleRoot);
     server.on("/api/cmd", HTTP_POST, handleCmd);
@@ -144,10 +144,3 @@ void webUiLoop() {
   }
   server.handleClient();
 }
-
-#else  // !HAS_SECRETS — pas de WiFi, pas d'interface web
-
-void webUiSetup(ShutterCommandHandler, RadioStatusProvider) {}
-void webUiLoop() {}
-
-#endif

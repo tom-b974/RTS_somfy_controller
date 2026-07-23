@@ -1,34 +1,44 @@
 #include "HaMqtt.h"
 
-#if __has_include("secrets.h")
-#include "secrets.h"
-#define HAS_SECRETS 1
-#else
-#define HAS_SECRETS 0
-#warning \
-    "include/secrets.h absent : WiFi et MQTT desactives. Copiez include/secrets.example.h vers include/secrets.h pour l'integration Home Assistant."
-#endif
-
-#if HAS_SECRETS
-
+#include <Preferences.h>
 #include <PubSubClient.h>
 #include <WiFi.h>
+#include <WiFiManager.h>
 
 #include "config.h"
 
 namespace {
 
+WiFiManager wifiManager;
 WiFiClient wifiClient;
 PubSubClient mqtt(wifiClient);
 ShutterCommandHandler commandHandler = nullptr;
+
+// --------------------------------------------------------------
+// Configuration réseau persistée en NVS (namespace distinct de
+// celui des rolling codes : `netreset` ne touche pas aux volets).
+// --------------------------------------------------------------
+constexpr const char *NETCFG_NAMESPACE = "netcfg";
+
+String mqttHost;
+uint16_t mqttPort = 1883;
+String mqttUser;
+String mqttPassword;
+
+// Champs affichés dans le portail captif, en plus du choix du WiFi
+WiFiManagerParameter paramMqttHost(
+    "mqtt_host", "Broker MQTT (IP du Raspberry, vide = MQTT desactive)", "", 40);
+WiFiManagerParameter paramMqttPort("mqtt_port", "Port MQTT", "1883", 6);
+WiFiManagerParameter paramMqttUser("mqtt_user", "Utilisateur MQTT", "", 32);
+WiFiManagerParameter paramMqttPass("mqtt_pass", "Mot de passe MQTT", "", 64);
+
 unsigned long lastMqttAttempt = 0;
+unsigned long wifiDownSince = 0;
 bool wifiWasConnected = false;
 bool mqttWasConnected = false;
 
-// MQTT est optionnel : MQTT_HOST vide dans secrets.h = pas de broker,
-// le contrôle passe par l'interface web / API HTTP (docs/INTEGRATIONS.md).
 bool mqttEnabled() {
-  return MQTT_HOST[0] != '\0';
+  return mqttHost.length() > 0;
 }
 
 String availabilityTopic() {
@@ -37,6 +47,42 @@ String availabilityTopic() {
 
 String commandTopic(size_t channel) {
   return String(MQTT_BASE_TOPIC) + "/" + CHANNEL_IDS[channel] + "/set";
+}
+
+void loadNetworkConfig() {
+  Preferences prefs;
+  if (prefs.begin(NETCFG_NAMESPACE, /*readOnly=*/true)) {
+    mqttHost = prefs.getString("host", "");
+    mqttPort = prefs.getUShort("port", 1883);
+    mqttUser = prefs.getString("user", "");
+    mqttPassword = prefs.getString("pass", "");
+    prefs.end();
+  }
+}
+
+void applyMqttConfig() {
+  if (mqttEnabled()) {
+    // mqttHost/mqttPort restent en vie au niveau namespace : le
+    // pointeur passé à PubSubClient est stable.
+    mqtt.setServer(mqttHost.c_str(), mqttPort);
+  }
+}
+
+// Appelée par WiFiManager quand l'utilisateur enregistre le portail
+void saveParamsCallback() {
+  Preferences prefs;
+  prefs.begin(NETCFG_NAMESPACE, /*readOnly=*/false);
+  prefs.putString("host", paramMqttHost.getValue());
+  prefs.putUShort("port",
+                  static_cast<uint16_t>(atoi(paramMqttPort.getValue())));
+  prefs.putString("user", paramMqttUser.getValue());
+  prefs.putString("pass", paramMqttPass.getValue());
+  prefs.end();
+
+  loadNetworkConfig();
+  mqtt.disconnect();  // force une reconnexion avec la nouvelle config
+  applyMqttConfig();
+  Serial.println(F("[Config] Parametres reseau enregistres."));
 }
 
 // Publie (retenu) la configuration de découverte Home Assistant :
@@ -120,13 +166,13 @@ void onMqttMessage(char *topic, byte *payload, unsigned int length) {
 
 void tryMqttConnect() {
   Serial.print(F("[MQTT] Connexion au broker "));
-  Serial.print(MQTT_HOST);
+  Serial.print(mqttHost);
   Serial.print(F(":"));
-  Serial.print(MQTT_PORT);
+  Serial.print(mqttPort);
   Serial.println(F("..."));
 
-  const char *user = (MQTT_USER[0] != '\0') ? MQTT_USER : nullptr;
-  const char *pass = (MQTT_PASSWORD[0] != '\0') ? MQTT_PASSWORD : nullptr;
+  const char *user = mqttUser.length() > 0 ? mqttUser.c_str() : nullptr;
+  const char *pass = mqttPassword.length() > 0 ? mqttPassword.c_str() : nullptr;
 
   // LWT : le broker publie "offline" si l'ESP32 disparait sans prevenir
   if (mqtt.connect(MQTT_CLIENT_ID, user, pass, availabilityTopic().c_str(),
@@ -143,39 +189,90 @@ void tryMqttConnect() {
   }
 }
 
+void printPortalHint() {
+  Serial.print(F("  -> Connectez-vous au WiFi \""));
+  Serial.print(CONFIG_AP_SSID);
+  Serial.println(F("\" puis ouvrez http://192.168.4.1/ pour configurer"
+                   " WiFi et MQTT."));
+}
+
 }  // namespace
 
 void haMqttSetup(ShutterCommandHandler handler) {
   commandHandler = handler;
+  loadNetworkConfig();
 
   WiFi.mode(WIFI_STA);
-  WiFi.setAutoReconnect(true);
-  WiFi.begin(WIFI_SSID, WIFI_PASSWORD);
-  Serial.print(F("[WiFi] Connexion a "));
-  Serial.print(WIFI_SSID);
-  Serial.println(F("..."));
 
-  if (mqttEnabled()) {
-    mqtt.setServer(MQTT_HOST, MQTT_PORT);
-    mqtt.setCallback(onMqttMessage);
-    mqtt.setBufferSize(768);   // payloads de decouverte > 256 o par defaut
-    mqtt.setSocketTimeout(3);  // limite le blocage si broker injoignable
+  // Portail non bloquant : la CLI série et la radio restent utilisables
+  // pendant que le portail attend une configuration.
+  wifiManager.setConfigPortalBlocking(false);
+  wifiManager.setConnectTimeout(10);        // essai WiFi max au boot (s)
+  wifiManager.setConfigPortalTimeout(300);  // fermeture auto du portail (s)
+  wifiManager.setTitle("RTS Somfy Controller");
+  wifiManager.addParameter(&paramMqttHost);
+  wifiManager.addParameter(&paramMqttPort);
+  wifiManager.addParameter(&paramMqttUser);
+  wifiManager.addParameter(&paramMqttPass);
+  wifiManager.setSaveParamsCallback(saveParamsCallback);
+
+  // Pré-remplit le portail avec la configuration actuelle
+  paramMqttHost.setValue(mqttHost.c_str(), 40);
+  char portStr[6];
+  snprintf(portStr, sizeof(portStr), "%u", mqttPort);
+  paramMqttPort.setValue(portStr, 6);
+  paramMqttUser.setValue(mqttUser.c_str(), 32);
+  paramMqttPass.setValue(mqttPassword.c_str(), 64);
+
+  mqtt.setCallback(onMqttMessage);
+  mqtt.setBufferSize(768);   // payloads de decouverte > 256 o par defaut
+  mqtt.setSocketTimeout(3);  // limite le blocage si broker injoignable
+  applyMqttConfig();
+
+  if (wifiManager.autoConnect(CONFIG_AP_SSID)) {
+    Serial.print(F("[WiFi] Connecte a "));
+    Serial.print(WiFi.SSID());
+    Serial.print(F(", IP "));
+    Serial.println(WiFi.localIP());
+    wifiWasConnected = true;
   } else {
-    Serial.println(F("[MQTT] Desactive (MQTT_HOST vide) : controle via"
-                     " l'interface web / API HTTP."));
+    Serial.println(F("[WiFi] Aucun reseau configure ou joignable :"
+                     " portail de configuration actif."));
+    printPortalHint();
   }
+  wifiDownSince = millis();
 }
 
 void haMqttLoop() {
+  wifiManager.process();  // fait vivre le portail quand il est actif
+
   const bool wifiConnected = (WiFi.status() == WL_CONNECTED);
   if (wifiConnected && !wifiWasConnected) {
-    Serial.print(F("[WiFi] Connecte, IP "));
+    Serial.print(F("[WiFi] Connecte a "));
+    Serial.print(WiFi.SSID());
+    Serial.print(F(", IP "));
     Serial.println(WiFi.localIP());
   } else if (!wifiConnected && wifiWasConnected) {
     Serial.println(F("[WiFi] Connexion perdue, reconnexion auto..."));
+    wifiDownSince = millis();
   }
   wifiWasConnected = wifiConnected;
-  if (!wifiConnected || !mqttEnabled()) {
+
+  if (!wifiConnected) {
+    // WiFi introuvable depuis 2 min (mot de passe change, nouvelle box...)
+    // -> on rouvre le portail de configuration automatiquement.
+    if (!wifiManager.getConfigPortalActive() &&
+        millis() - wifiDownSince > 120000UL) {
+      wifiDownSince = millis();
+      Serial.println(F("[WiFi] Toujours introuvable : ouverture du portail"
+                       " de configuration."));
+      printPortalHint();
+      wifiManager.startConfigPortal(CONFIG_AP_SSID);
+    }
+    return;
+  }
+
+  if (!mqttEnabled()) {
     return;
   }
 
@@ -201,44 +298,48 @@ bool haMqttIsConnected() {
 }
 
 void haMqttPrintStatus() {
-  if (WiFi.status() == WL_CONNECTED) {
+  if (wifiManager.getConfigPortalActive()) {
+    Serial.print(F("WiFi  : portail de configuration actif — reseau \""));
+    Serial.print(CONFIG_AP_SSID);
+    Serial.println(F("\", page http://192.168.4.1/"));
+  } else if (WiFi.status() == WL_CONNECTED) {
     Serial.print(F("WiFi  : connecte a "));
-    Serial.print(WIFI_SSID);
+    Serial.print(WiFi.SSID());
     Serial.print(F(", IP "));
     Serial.print(WiFi.localIP());
     Serial.print(F(", RSSI "));
     Serial.print(WiFi.RSSI());
     Serial.println(F(" dBm"));
   } else {
-    Serial.println(F("WiFi  : non connecte (tentative en cours...)"));
+    Serial.println(F("WiFi  : non connecte ('config' pour ouvrir le"
+                     " portail de configuration)"));
   }
   if (!mqttEnabled()) {
-    Serial.println(F("MQTT  : desactive (MQTT_HOST vide)"));
+    Serial.println(F("MQTT  : desactive (aucun broker configure —"
+                     " 'config' pour en definir un)"));
   } else if (mqtt.connected()) {
     Serial.print(F("MQTT  : connecte au broker "));
-    Serial.print(MQTT_HOST);
+    Serial.print(mqttHost);
     Serial.print(F(":"));
-    Serial.println(MQTT_PORT);
+    Serial.println(mqttPort);
   } else {
     Serial.println(F("MQTT  : non connecte"));
   }
 }
 
-#else  // !HAS_SECRETS — le firmware fonctionne en CLI serie seule
-
-void haMqttSetup(ShutterCommandHandler) {
-  Serial.println(F("[WiFi] Desactive : include/secrets.h absent (copiez"
-                   " include/secrets.example.h puis recompilez)."));
+void haMqttStartConfigPortal() {
+  Serial.println(F("[Config] Ouverture du portail de configuration..."));
+  printPortalHint();
+  wifiManager.startConfigPortal(CONFIG_AP_SSID);
 }
 
-void haMqttLoop() {}
-
-bool haMqttIsConnected() {
-  return false;
+void haMqttResetNetwork() {
+  wifiManager.resetSettings();  // identifiants WiFi
+  Preferences prefs;
+  prefs.begin(NETCFG_NAMESPACE, /*readOnly=*/false);
+  prefs.clear();  // config MQTT — les rolling codes ("somfy") sont intacts
+  prefs.end();
+  Serial.println(F("[Config] Configuration reseau effacee, redemarrage..."));
+  delay(500);
+  ESP.restart();
 }
-
-void haMqttPrintStatus() {
-  Serial.println(F("WiFi/MQTT : desactives (include/secrets.h absent)"));
-}
-
-#endif

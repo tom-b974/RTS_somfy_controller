@@ -14,9 +14,9 @@
  *   POST /api/cmd?ch=<canal>&a=<up|down|stop|prog>
  *   GET  /api/status   état radio + liste des canaux (JSON)
  *
- * Nécessite le WiFi (include/secrets.h) ; compile en no-op sans lui.
- * Aucune authentification : réseau local uniquement, ne pas exposer
- * sur Internet.
+ * Démarre automatiquement dès que le WiFi est connecté (portail captif,
+ * voir HaMqtt.h). Aucune authentification : réseau local uniquement,
+ * ne pas exposer sur Internet.
  */
 
 using RadioStatusProvider = bool (*)();

@@ -81,9 +81,11 @@ void printHelp() {
   Serial.println(F("     s = bouton My : stop si en mouvement,"));
   Serial.println(F("         position favorite si a l'arret"));
   Serial.println(F("     p = appairage (Prog) — voir docs/PAIRING.md"));
-  Serial.println(F("  check  : verifier la liaison SPI avec le CC1101"));
-  Serial.println(F("  status : etat radio + adresses + rolling codes"));
-  Serial.println(F("  help   : afficher cette aide"));
+  Serial.println(F("  check    : verifier la liaison SPI avec le CC1101"));
+  Serial.println(F("  status   : etat radio/reseau + rolling codes"));
+  Serial.println(F("  config   : portail de configuration WiFi/MQTT"));
+  Serial.println(F("  netreset : effacer la config reseau et redemarrer"));
+  Serial.println(F("  help     : afficher cette aide"));
   Serial.println(F("Exemples : 1u, 2d, 3s, 4p, 0d (tous en bas)"));
   Serial.println(F("NB : RTS est unidirectionnel, le seul accuse de reception"));
   Serial.println(F("     possible est le mouvement du volet."));
@@ -188,6 +190,14 @@ void handleLine(String line) {
   }
   if (line == "status") {
     printStatus();
+    return;
+  }
+  if (line == "config") {
+    haMqttStartConfigPortal();
+    return;
+  }
+  if (line == "netreset") {
+    haMqttResetNetwork();
     return;
   }
 

@@ -19,13 +19,16 @@ Sous Windows, si `pio` n'est pas dans le PATH :
 
 - `src/main.cpp` — CLI série (`1u`/`2d`/`3s`/`4p`, canal `0` = télécommande
   générale, `check`, `status`, `help`) et orchestration.
-- `src/HaMqtt.cpp` + `include/HaMqtt.h` — WiFi + MQTT + découverte Home
-  Assistant (5 covers, LWT). Compile en no-op si `include/secrets.h` est
-  absent (copie locale de `secrets.example.h`, git-ignorée ; la CI en crée
-  une factice). MQTT désactivable (`MQTT_HOST` vide), découverte HA
-  désactivable (`HA_DISCOVERY_ENABLED` dans config.h).
+- `src/HaMqtt.cpp` + `include/HaMqtt.h` — réseau : WiFi par **portail
+  captif** WiFiManager (AP `RTS-Somfy-Config`, non bloquant, réouverture
+  auto après 2 min sans WiFi), MQTT + découverte Home Assistant (5 covers,
+  LWT). Config WiFi+MQTT persistée en NVS (namespace `netcfg`, distinct
+  des rolling codes `somfy`) — aucun identifiant dans le code, pas de
+  secrets.h. Commandes série `config`/`netreset`. MQTT désactivable
+  (broker vide), découverte HA désactivable (`HA_DISCOVERY_ENABLED`).
 - `src/WebUi.cpp` + `include/WebUi.h` — interface web embarquée + API HTTP
-  (port 80, sans authentification : LAN uniquement). No-op sans secrets.h.
+  (port 80, sans authentification : LAN uniquement). S'arrête quand le
+  WiFi tombe (le portail WiFiManager utilise aussi le port 80).
 - `src/CC1101.cpp` + `include/CC1101.h` — pilote CC1101 minimal **écrit pour
   ce projet** : OOK 433,42 MHz, mode série asynchrone (la trame RTS est
   bit-bangée sur GDO0 pendant que la radio est en TX). Ne pas remplacer par

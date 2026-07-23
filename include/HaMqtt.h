@@ -4,16 +4,19 @@
 #include <SomfyRemote.h>
 
 /**
- * Liaison WiFi + MQTT vers Home Assistant (phase 2).
+ * Réseau : WiFi (portail captif) + MQTT vers Home Assistant.
  *
- * - Connexion WiFi et broker MQTT non bloquantes, avec reconnexion
- *   automatique : la CLI série reste utilisable en permanence.
+ * - WiFi et broker MQTT configurés via le portail captif WiFiManager
+ *   (réseau CONFIG_AP_SSID, page 192.168.4.1) et persistés en NVS —
+ *   aucun identifiant dans le code.
+ * - Connexions non bloquantes avec reconnexion automatique : la CLI
+ *   série reste utilisable en permanence. Si le WiFi devient
+ *   introuvable (box changée...), le portail se rouvre tout seul.
  * - Découverte MQTT Home Assistant : publie 5 entités `cover`
  *   (4 volets + générale) regroupées dans un appareil.
  * - Disponibilité online/offline via LWT.
- *
- * Si include/secrets.h est absent, toutes ces fonctions compilent
- * en no-op : le firmware fonctionne en CLI série seule.
+ * - MQTT optionnel : champ « broker » vide dans le portail = contrôle
+ *   par interface web / API HTTP uniquement.
  */
 
 // Appelée à la réception d'une commande MQTT valide.
@@ -24,3 +27,8 @@ void haMqttSetup(ShutterCommandHandler handler);
 void haMqttLoop();
 bool haMqttIsConnected();
 void haMqttPrintStatus();
+
+// Ouvre le portail de configuration à la demande (commande série `config`)
+void haMqttStartConfigPortal();
+// Efface WiFi + MQTT (PAS les rolling codes) puis redémarre (`netreset`)
+void haMqttResetNetwork();

@@ -1,7 +1,7 @@
 # PlatformIO
 .pio/
 
-# Identifiants WiFi/MQTT locaux (copie de include/secrets.example.h)
+# Ancien mecanisme d'identifiants (remplace par le portail captif)
 include/secrets.h
 
 # VSCode (on garde extensions.json si ajouté volontairement)
