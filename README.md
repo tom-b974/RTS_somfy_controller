@@ -23,6 +23,8 @@ NVS — les volets le voient comme des télécommandes Somfy authentiques.
   seuls comme entités `cover`), disponibilité online/offline (LWT)
 - 🌐 **Interface web embarquée + API HTTP** : contrôle depuis un navigateur
   ou un script, sans hub ni broker — HA n'est pas obligatoire
+- 🌍 **Français ou anglais** : langue de l'interface sélectionnable dans
+  Réglages (notice d'utilisation intégrée dans les deux langues)
 - 📡 **MQTT générique** : compatible Domoticz, OpenHAB, ioBroker…
   (découverte HA désactivable)
 - 🔧 **CLI série** pour les tests, l'appairage et le diagnostic

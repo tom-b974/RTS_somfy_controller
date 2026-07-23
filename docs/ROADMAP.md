@@ -32,6 +32,7 @@ Home Assistant tourne sur un **Raspberry Pi**. L'ESP32-S3 se connecte
 - [x] Canaux gérés depuis l'interface web (ajout/renommage/suppression,
       persistés en NVS, adresses auto-générées, entités HA synchronisées —
       config.h ne fournit que les canaux du premier démarrage)
+- [x] Interface web bilingue FR/EN (choix persisté, notice intégrée)
 - [x] Interface web embarquée + API HTTP (contrôle sans Home Assistant,
       voir [INTEGRATIONS.md](INTEGRATIONS.md))
 - [x] MQTT générique (découverte HA désactivable, MQTT désactivable)

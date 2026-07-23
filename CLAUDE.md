@@ -28,9 +28,11 @@ Sous Windows, si `pio` n'est pas dans le PATH :
   (broker vide), découverte HA désactivable (`HA_DISCOVERY_ENABLED`).
 - `src/WebUi.cpp` + `include/WebUi.h` — interface web embarquée + API HTTP
   (port 80, sans authentification : LAN uniquement). Page `/config` :
-  modification du broker MQTT et réouverture du portail WiFi sans série.
-  S'arrête quand le WiFi tombe (le portail WiFiManager utilise aussi le
-  port 80).
+  gestion des canaux, broker MQTT, portail WiFi, langue. Bilingue FR/EN
+  (struct `UiText`, choix persisté en NVS namespace `ui`) avec notice
+  d'utilisation intégrée — ne jamais référencer les fichiers du dépôt
+  dans l'UI (l'utilisateur final n'a que l'appareil). S'arrête quand le
+  WiFi tombe (le portail WiFiManager utilise aussi le port 80).
 - `src/CC1101.cpp` + `include/CC1101.h` — pilote CC1101 minimal **écrit pour
   ce projet** : OOK 433,42 MHz, mode série asynchrone (la trame RTS est
   bit-bangée sur GDO0 pendant que la radio est en TX). Ne pas remplacer par
