@@ -30,16 +30,29 @@ String buildPage() {
       "<!doctype html><html lang=fr><head><meta charset=utf-8>"
       "<meta name=viewport content=\"width=device-width,initial-scale=1\">"
       "<title>RTS Somfy Controller</title><style>"
-      "body{font-family:system-ui,sans-serif;max-width:420px;margin:20px auto;"
-      "padding:0 12px;background:#fafafa}h1{font-size:1.25em}"
-      ".r{display:flex;align-items:center;gap:8px;margin:10px 0}"
-      ".r span{flex:1}"
-      "button{font-size:1.15em;padding:10px 14px;border:1px solid #ccc;"
+      "body{font-family:system-ui,sans-serif;max-width:420px;margin:0 auto;"
+      "padding:16px;background:#f4f5f7;color:#222}"
+      "header{display:flex;align-items:center;justify-content:space-between;"
+      "margin-bottom:12px}h1{font-size:1.2em;margin:0}"
+      ".btn{text-decoration:none;color:#222;border:1px solid #ccc;"
+      "border-radius:8px;padding:8px 12px;background:#fff;font-size:.9em}"
+      ".card{background:#fff;border:1px solid #e3e5e8;border-radius:12px;"
+      "padding:4px 14px;margin-bottom:12px}"
+      ".r{display:flex;align-items:center;gap:8px;margin:12px 0}"
+      ".r span{flex:1;font-weight:500}"
+      "button{font-size:1.1em;padding:9px 13px;border:1px solid #ccc;"
       "border-radius:8px;background:#fff;cursor:pointer}"
-      "button:active{background:#ddd}"
-      ".p{font-size:.75em;color:#999;border:none;background:none}"
-      "footer{margin-top:24px;font-size:.8em;color:#888}"
-      "</style></head><body><h1>&#127968; RTS Somfy Controller</h1>");
+      "button:active{background:#e8e8e8}"
+      ".p{font-size:.72em;color:#999;border:none;background:none}"
+      "details{font-size:.9em;color:#444;margin:4px 0 10px}"
+      "summary{cursor:pointer;font-weight:600;padding:6px 0}"
+      "details b{display:block;margin:10px 0 2px}"
+      "footer{margin-top:14px;font-size:.75em;color:#999;text-align:center}"
+      "footer a{color:#999}"
+      "</style></head><body>"
+      "<header><h1>&#127968; Volets</h1>"
+      "<a class=btn href=/config>&#9881; R&eacute;glages</a></header>"
+      "<div class=card>");
   for (size_t i = 0; i < channelCount(); i++) {
     page += F("<div class=r><span>");
     page += htmlEscape(channelAt(i).name);
@@ -52,14 +65,31 @@ String buildPage() {
     page += F("</div>");
   }
   if (channelCount() == 0) {
-    page += F("<p>Aucun canal — ajoutez votre premier volet dans"
-              " <a href=/config>&#9881; reseau</a>.</p>");
+    page += F("<p>Aucun canal — ajoutez votre premier volet via"
+              " &#9881; R&eacute;glages.</p>");
   }
   page += F(
-      "<footer>Appairage : mode PROG sur la telecommande d'origine, puis"
-      " &laquo; prog &raquo; (docs/PAIRING.md) &middot;"
-      " <a href=/api/status>status</a> &middot;"
-      " <a href=/config>&#9881; reseau</a></footer>"
+      "</div>"
+      "<details><summary>&#128214; Notice d'utilisation</summary>"
+      "<b>Piloter</b>"
+      "&#9650; monter &middot; &#9660; descendre &middot; &#9632; stop en"
+      " mouvement, position favorite &agrave; l'arr&ecirc;t."
+      "<b>Appairer un volet</b>"
+      "1. Maintenez le bouton PROG au dos de la t&eacute;l&eacute;commande"
+      " Somfy d'origine (~3 s) : le volet fait un bref va-et-vient.<br>"
+      "2. Dans les 2 minutes, appuyez sur &laquo; prog &raquo; sur la ligne"
+      " du volet ci-dessus.<br>"
+      "3. Le volet refait un va-et-vient : il est appair&eacute;."
+      "<b>Ajouter, renommer ou supprimer un volet</b>"
+      "Bouton &#9881; R&eacute;glages, en haut de page."
+      "<b>Home Assistant</b>"
+      "Renseignez le broker MQTT dans &#9881; R&eacute;glages : les volets"
+      " apparaissent automatiquement."
+      "</details>"
+      "<footer>RTS Somfy Controller ");
+  page += FIRMWARE_VERSION;
+  page += F(
+      " &middot; <a href=/api/status>&eacute;tat</a></footer>"
       "<script>function c(ch,a){if(a=='prog'&&!confirm('Envoyer PROG a '"
       "+ch+' ?'))return;fetch('/api/cmd?ch='+ch+'&a='+a,{method:'POST'})}"
       "</script></body></html>");
@@ -70,9 +100,16 @@ String buildConfigPage() {
   String page = F(
       "<!doctype html><html lang=fr><head><meta charset=utf-8>"
       "<meta name=viewport content=\"width=device-width,initial-scale=1\">"
-      "<title>Reseau — RTS Somfy Controller</title><style>"
-      "body{font-family:system-ui,sans-serif;max-width:420px;margin:20px auto;"
-      "padding:0 12px;background:#fafafa}h1{font-size:1.25em}"
+      "<title>Reglages — RTS Somfy Controller</title><style>"
+      "body{font-family:system-ui,sans-serif;max-width:420px;margin:0 auto;"
+      "padding:16px;background:#f4f5f7;color:#222}"
+      "header{display:flex;align-items:center;justify-content:space-between;"
+      "margin-bottom:12px}h1{font-size:1.2em;margin:0}"
+      ".btn{text-decoration:none;color:#222;border:1px solid #ccc;"
+      "border-radius:8px;padding:8px 12px;background:#fff;font-size:.9em}"
+      ".card{background:#fff;border:1px solid #e3e5e8;border-radius:12px;"
+      "padding:12px 14px;margin-bottom:12px}"
+      ".hint{font-size:.82em;color:#777;margin:6px 0 0}"
       "label{display:block;margin:12px 0 4px;font-size:.9em;color:#555}"
       "input{width:100%;box-sizing:border-box;font-size:1em;padding:8px;"
       "border:1px solid #ccc;border-radius:8px}"
@@ -82,10 +119,15 @@ String buildConfigPage() {
       ".row{display:flex;gap:6px;align-items:center;margin:8px 0}"
       ".row form{display:flex;gap:6px;flex:1;margin:0}"
       ".row button{margin-top:0;padding:8px 12px}"
-      "h2{font-size:1em;margin-top:28px}"
-      "footer{margin-top:24px;font-size:.8em;color:#888}"
-      "</style></head><body><h1>&#9881; Reglages</h1>"
-      "<h2>Canaux (volets, generales)</h2>");
+      "h2{font-size:1em;margin:0 0 4px}"
+      "footer{margin-top:14px;font-size:.75em;color:#999;text-align:center}"
+      "</style></head><body>"
+      "<header><h1>&#9881; R&eacute;glages</h1>"
+      "<a class=btn href=/>&larr; Volets</a></header>"
+      "<div class=card><h2>Canaux</h2>"
+      "<p class=hint>Un canal par volet, plus d'&eacute;ventuelles"
+      " g&eacute;n&eacute;rales (un canal appair&eacute; sur plusieurs"
+      " volets).</p>");
 
   // Un canal par ligne : renommage (champ + ✓) et suppression (✕)
   for (size_t i = 0; i < channelCount(); i++) {
@@ -106,16 +148,21 @@ String buildConfigPage() {
   }
   page += F(
       "<form method=post action=/api/channels/add class=row>"
-      "<input name=name placeholder=\"Nom du nouveau canal (ex. Volet"
+      "<input name=name placeholder=\"Nom du nouveau volet (ex. Volet"
       " cuisine)\"><button>Ajouter</button></form>"
-      "<p style=\"font-size:.8em;color:#888\">Apres un ajout : appairez le"
-      " canal au volet (bouton PROG de la telecommande d&#39;origine puis"
-      " &laquo; prog &raquo; sur la page volets).</p>"
-      "<h2>Broker MQTT (Home Assistant)</h2>");
+      "<p class=hint>Apr&egrave;s un ajout, appairez le volet : bouton PROG"
+      " de la t&eacute;l&eacute;commande d'origine (~3 s), puis &laquo;"
+      " prog &raquo; sur la page Volets. Supprimer un canal le retire de"
+      " Home Assistant ; il devra &ecirc;tre r&eacute;-appair&eacute; s'il"
+      " est recr&eacute;&eacute;.</p>"
+      "</div>"
+      "<div class=card><h2>Home Assistant (broker MQTT)</h2>"
+      "<p class=hint>Adresse du broker MQTT — en g&eacute;n&eacute;ral"
+      " l'IP du Raspberry Home Assistant. Laissez vide si vous n'utilisez"
+      " pas MQTT.</p>");
   page += F(
       "<form method=post action=/api/netcfg>"
-      "<label>Adresse du broker (IP du Raspberry, vide = MQTT desactive)"
-      "</label><input name=host value=\"");
+      "<label>Adresse du broker</label><input name=host value=\"");
   page += htmlEscape(haMqttGetHost());
   page += F("\"><label>Port</label><input name=port value=\"");
   page += String(haMqttGetPort());
@@ -125,14 +172,18 @@ String buildConfigPage() {
             "<input type=password name=pass value=\"");
   page += htmlEscape(haMqttGetPassword());
   page += F(
-      "\"><button>Enregistrer</button></form>"
-      "<h2 style=\"font-size:1em;margin-top:28px\">WiFi</h2>"
+      "\"><button>Enregistrer</button></form></div>"
+      "<div class=card><h2>WiFi</h2>"
+      "<p class=hint>L'appareil cr&eacute;e le r&eacute;seau"
+      " <b>RTS-Somfy-Config</b> : connectez-vous-y avec votre"
+      " t&eacute;l&eacute;phone pour choisir le nouveau r&eacute;seau.</p>"
       "<form method=post action=/api/portal onsubmit=\"return confirm("
-      "'L&#39;ESP32 va couper le WiFi et creer le reseau RTS-Somfy-Config"
-      " pour le reconfigurer. Continuer ?')\">"
-      "<button class=warn>Changer de reseau WiFi (portail)</button></form>"
-      "<footer><a href=/>&larr; retour aux volets</a></footer>"
-      "</body></html>");
+      "'Le WiFi actuel va etre coupe et le reseau RTS-Somfy-Config cree."
+      " Continuer ?')\">"
+      "<button class=warn>Changer de r&eacute;seau WiFi</button></form>"
+      "</div><footer>RTS Somfy Controller ");
+  page += FIRMWARE_VERSION;
+  page += F("</footer></body></html>");
   return page;
 }
 
