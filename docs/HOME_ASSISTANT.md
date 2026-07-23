@@ -1,102 +1,101 @@
-# Intégration Home Assistant (MQTT)
+# Home Assistant integration (MQTT)
 
-L'ESP32 se connecte en WiFi au broker MQTT de Home Assistant et publie sa
-configuration en **découverte MQTT** : les volets apparaissent automatiquement,
-sans rien écrire dans `configuration.yaml`.
+The ESP32 connects over WiFi to Home Assistant's MQTT broker and publishes
+its configuration via **MQTT discovery**: shutters appear automatically,
+nothing to write in `configuration.yaml`.
 
-## Prérequis (côté Raspberry Pi)
+## Prerequisites (Raspberry Pi side)
 
-Installation complète du Pi (Home Assistant OS, add-on Mosquitto,
-utilisateur MQTT) : voir **[RASPBERRY.md](RASPBERRY.md)**.
+Full Pi setup (Home Assistant OS, Mosquitto add-on, MQTT user):
+see **[RASPBERRY.md](RASPBERRY.md)**.
 
-En résumé, il faut :
+In short, you need:
 
-1. Home Assistant opérationnel ;
-2. un broker **Mosquitto** qui écoute sur le port 1883 (add-on) ;
-3. l'intégration **MQTT** de HA configurée vers ce broker ;
-4. un utilisateur MQTT pour l'ESP32 (ex. `somfy`).
+1. Home Assistant up and running;
+2. a **Mosquitto** broker listening on port 1883 (add-on);
+3. HA's **MQTT** integration configured against that broker;
+4. an MQTT user for the ESP32 (e.g. `somfy`).
 
-## Configuration du firmware
+## Firmware configuration
 
-Tout se fait **depuis le téléphone**, sans toucher au code ni au câble :
+Everything happens **from your phone**, no code and no cable:
 
-- **Premier démarrage** (WiFi pas encore configuré) : l'ESP32 crée le
-  réseau WiFi **`RTS-Somfy-Config`** — connectez-vous-y, la page de
-  configuration s'ouvre (sinon `http://192.168.4.1/`) : choisissez votre
-  WiFi et renseignez le broker MQTT (IP du Raspberry, port 1883,
-  utilisateur/mot de passe).
-- **WiFi déjà configuré** (broker ajouté après coup) : ouvrez simplement
-  **`http://<IP-de-l'ESP32>/config`** et remplissez les champs MQTT —
-  appliqué immédiatement, sans redémarrage.
+- **First boot** (WiFi not yet configured): the ESP32 starts the
+  **`RTS-Somfy-Config`** WiFi network — join it, the configuration page
+  opens (otherwise `http://192.168.4.1/`): pick your WiFi and fill in the
+  MQTT broker (Raspberry IP, port 1883, username/password).
+- **WiFi already configured** (broker added later): simply open
+  **`http://<esp32-ip>/config`** and fill in the MQTT fields — applied
+  immediately, no reboot.
 
-Vérifiez ensuite dans le moniteur série (facultatif) :
+Then check the serial monitor (optional):
 
-   ```text
-   [WiFi] Connecte a MonReseau, IP 192.168.1.42
-   [MQTT] Connexion au broker 192.168.1.10:1883...
-   [MQTT] Decouverte Home Assistant publiee (5 covers).
-   [MQTT] Connecte, en attente de commandes.
-   ```
+```text
+[WiFi] Connecte a MyNetwork, IP 192.168.1.42
+[MQTT] Connexion au broker 192.168.1.10:1883...
+[MQTT] Decouverte Home Assistant publiee (5 covers).
+[MQTT] Connecte, en attente de commandes.
+```
 
-   La commande `status` affiche aussi l'état WiFi/MQTT à tout moment.
+The `status` command also reports WiFi/MQTT state at any time.
 
-> Changement de box ou de mot de passe WiFi ? Le portail se rouvre
-> automatiquement après ~2 minutes sans réseau. `netreset` efface toute la
-> configuration réseau (les appairages des volets sont conservés).
+> New router or WiFi password? The portal reopens automatically after
+> ~2 minutes without network. `netreset` wipes the whole network
+> configuration (shutter pairings are kept).
 
-## Ce qui apparaît dans Home Assistant
+## What appears in Home Assistant
 
-Un appareil **« Somfy RTS Controller »** (Paramètres → Appareils et services →
-MQTT) avec une entité `cover` par canal — par défaut **Volet 1** à
-**Volet 4** et **Volets (general)** (la télécommande générale). Boutons
-monter / stop / descendre. Ajoutez/renommez/supprimez des canaux sur la
-page `/config` de l'ESP32 : les entités HA suivent immédiatement.
+A **"Somfy RTS Controller"** device (Settings → Devices & Services → MQTT)
+with one `cover` entity per channel — by default **Volet 1** to **Volet 4**
+and **Volets (general)** (the group remote). Open / stop / close buttons.
+Add/rename/delete channels on the ESP32's `/config` page: HA entities
+follow immediately.
 
-> **Pas de position réelle** : Somfy RTS est unidirectionnel, le moteur ne
-> renvoie jamais son état. Les covers sont en mode « optimiste » : HA suppose
-> que la commande a réussi. La disponibilité (online/offline) de l'ESP32 est
-> en revanche fiable (LWT MQTT).
+> **No real position**: Somfy RTS is one-way, the motor never reports its
+> state. Covers run in "optimistic" mode: HA assumes the command
+> succeeded. The ESP32's availability (online/offline) is reliable though
+> (MQTT LWT).
 
-## Topics MQTT
+## MQTT topics
 
-| Topic | Sens | Contenu |
+| Topic | Direction | Content |
 |---|---|---|
-| `somfy_rts/volet1/set` … `volet4/set` | HA → ESP32 | `OPEN`, `CLOSE`, `STOP` (aussi `MY`, `PROG`) |
-| `somfy_rts/general/set` | HA → ESP32 | idem, pour tous les volets |
-| `somfy_rts/availability` | ESP32 → HA | `online` / `offline` (retenu, LWT) |
-| `homeassistant/cover/somfy_rts/<canal>/config` | ESP32 → HA | Découverte (retenu) |
+| `somfy_rts/volet1/set` … | HA → ESP32 | `OPEN`, `CLOSE`, `STOP` (also `MY`, `PROG`) |
+| `somfy_rts/general/set` | HA → ESP32 | Same, for all shutters |
+| `somfy_rts/availability` | ESP32 → HA | `online` / `offline` (retained, LWT) |
+| `homeassistant/cover/somfy_rts/<channel>/config` | ESP32 → HA | Discovery (retained) |
 
-Le payload `PROG` permet même d'appairer depuis HA (Outils de développement →
-MQTT) ou en ligne de commande, sans toucher au câble USB :
+The `PROG` payload even allows pairing from HA (Developer tools → MQTT) or
+from the command line, without touching the USB cable:
 
 ```sh
 mosquitto_pub -h 192.168.1.10 -u somfy -P '...' -t somfy_rts/volet1/set -m OPEN
 ```
 
-## Exemples d'automatisations (mode vacances)
+## Automation examples (vacation mode)
 
-Tout se fait dans l'interface (Paramètres → Automatisations et scènes), sans
-YAML. Les équivalents YAML ci-dessous servent de référence — adaptez les
-identifiants d'entités aux vôtres (visibles dans Paramètres → Appareils et
-services → Entités, ex. `cover.volets_general`).
+Everything is done in the UI (Settings → Automations & Scenes), no YAML.
+The YAML equivalents below are for reference — adapt entity IDs to yours
+(visible in Settings → Devices & Services → Entities,
+e.g. `cover.volets_general`).
 
-**1. L'interrupteur « Mode vacances »** — Paramètres → Appareils et
-services → onglet *Entrées* → *Créer une entrée* → **Bouton à bascule**,
-nom « Mode vacances ». Il apparaît dans l'app : activez-le en partant.
+**1. The "Vacation mode" switch** — Settings → Devices & Services →
+*Helpers* tab → *Create helper* → **Toggle**, name it "Vacation mode".
+It shows up in the app: switch it on when leaving.
 
-**2. Fermer tous les volets à 21 h en votre absence :**
+**2. Close every shutter at 9 pm while away:**
 
 ```yaml
-alias: "Vacances : fermeture du soir"
+alias: "Vacation: evening close"
 triggers:
   - trigger: time
     at: "21:00:00"
 conditions:
   - condition: state
-    entity_id: input_boolean.mode_vacances
+    entity_id: input_boolean.vacation_mode
     state: "on"
 actions:
-  # délai aléatoire 0-30 min : simulation de présence plus crédible
+  # random 0-30 min delay: more believable presence simulation
   - delay:
       minutes: "{{ range(0, 30) | random }}"
   - action: cover.close_cover
@@ -104,21 +103,19 @@ actions:
       entity_id: cover.volets_general
 ```
 
-**3. Tout ouvrir à 8 h :** même chose avec `at: "08:00:00"` et
+**3. Open everything at 8 am:** same with `at: "08:00:00"` and
 `cover.open_cover`.
 
-**Variante sans interrupteur manuel** : l'app Companion gère la
-géolocalisation — remplacez la condition par « personne à la maison »
-(`condition: state`, `entity_id: zone.home`, `state: "0"`) pour que la
-fermeture/ouverture automatique s'active seule dès que tout le monde est
-parti.
+**No-switch variant**: the Companion app handles geolocation — replace the
+condition with "nobody home" (`condition: state`, `entity_id: zone.home`,
+`state: "0"`) so closing/opening arms itself as soon as everyone has left.
 
-## Dépannage
+## Troubleshooting
 
-| Symptôme | Piste |
+| Symptom | Lead |
 |---|---|
-| `[MQTT] Echec (rc=-2)` | Broker injoignable : IP/port, ESP32 et Pi sur le même réseau ? |
-| `[MQTT] Echec (rc=4)` ou `(rc=5)` | Identifiants refusés / non autorisé : `MQTT_USER`/`MQTT_PASSWORD` |
-| Rien dans HA | Intégration MQTT active ? Chercher « Somfy » dans Appareils et services → MQTT |
-| `MQTT : desactive (aucun broker configure)` | Renseigner le broker via la commande `config` (portail) |
-| Entités « indisponibles » dans HA | L'ESP32 est hors ligne : vérifier alimentation/WiFi (`status` en série) |
+| `[MQTT] Echec (rc=-2)` | Broker unreachable: IP/port, ESP32 and Pi on the same network? |
+| `[MQTT] Echec (rc=4)` or `(rc=5)` | Credentials refused / not authorised: MQTT username/password |
+| Nothing in HA | MQTT integration active? Search "Somfy" in Devices & Services → MQTT |
+| `MQTT : desactive (aucun broker configure)` | Set the broker on the `/config` page |
+| Entities "unavailable" in HA | ESP32 offline: check power/WiFi (`status` over serial) |

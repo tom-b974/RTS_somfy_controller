@@ -1,90 +1,89 @@
-# Utiliser sans Home Assistant
+# Using without Home Assistant
 
-Home Assistant n'est **pas obligatoire** : le contrôleur offre quatre modes
-de pilotage indépendants, du plus simple au plus intégré.
+Home Assistant is **not required**: the controller offers four independent
+control paths, from simplest to most integrated.
 
-| Mode | Prérequis | Pour qui |
+| Mode | Requires | For whom |
 |---|---|---|
-| [CLI série](#1-cli-série) | Un câble USB | Tests, appairage, dépannage |
-| [Interface web](#2-interface-web-embarquée) | WiFi (portail captif) | Contrôle au doigt depuis un navigateur, zéro hub |
-| [API HTTP](#3-api-http) | WiFi (portail captif) | Scripts, Node-RED, Jeedom, cron… |
-| [MQTT générique](#4-mqtt-générique) | WiFi + un broker | Domoticz, OpenHAB, ioBroker… |
+| [Serial CLI](#1-serial-cli) | A USB cable | Testing, pairing, debugging |
+| [Web interface](#2-embedded-web-interface) | WiFi (captive portal) | One-tap control from any browser, zero hub |
+| [HTTP API](#3-http-api) | WiFi (captive portal) | Scripts, Node-RED, Jeedom, cron… |
+| [Generic MQTT](#4-generic-mqtt) | WiFi + a broker | Domoticz, OpenHAB, ioBroker… |
 
-Le WiFi se configure **sans recompiler** : au premier démarrage (ou via la
-commande série `config`), l'ESP32 crée le réseau `RTS-Somfy-Config` —
-s'y connecter ouvre la page de configuration (WiFi + broker MQTT).
+WiFi is configured **without recompiling**: on first boot (or via the
+`config` serial command), the ESP32 starts the `RTS-Somfy-Config` network —
+joining it opens the configuration page (WiFi + MQTT broker).
 
-## 1. CLI série
+## 1. Serial CLI
 
-Toujours disponible, même sans WiFi configuré : moniteur série 115200
-bauds, commandes `1u`/`1d`/`1s`/`1p` (volets 1-4), `0…` (générale),
-`check`, `status`, `config`, `netreset`, `help`. Voir
-[PAIRING.md](PAIRING.md).
+Always available, even with no WiFi configured: serial monitor at 115200
+baud, commands `1u`/`1d`/`1s`/`1p` (channel key + action), `check`,
+`status`, `config`, `netreset`, `help`. See [PAIRING.md](PAIRING.md).
 
-## 2. Interface web embarquée
+## 2. Embedded web interface
 
-Une fois le WiFi configuré (portail captif), l'ESP32 sert une page de
-contrôle sur le port 80 : ouvrez **`http://<IP-de-l'ESP32>/`** (l'IP
-s'affiche au boot : `[Web] Interface disponible sur http://...`).
+Once WiFi is configured (captive portal), the ESP32 serves a control page
+on port 80: open **`http://<esp32-ip>/`** (the IP is printed at boot:
+`[Web] Interface disponible sur http://...`).
 
-Boutons ▲ ■ ▼ + « prog » (appairage) pour chaque volet et pour la
-générale — depuis n'importe quel navigateur du réseau local (téléphone
-compris ; ajoutez la page à l'écran d'accueil pour un accès en 1 clic).
-La page **`/config`** (lien ⚙ en bas) permet de modifier le broker MQTT
-et de changer de WiFi sans passer par le câble USB.
+▲ ■ ▼ + "prog" (pairing) buttons for every channel — from any browser on
+the local network (phones included; add the page to your home screen for
+one-tap access). The **`/config`** page (⚙ button) manages channels, the
+MQTT broker and the WiFi network, without any USB cable. The interface is
+available in French and English.
 
-MQTT n'est pas nécessaire : laissez le champ « Broker MQTT » vide pour le
-désactiver complètement.
+MQTT is not required: leave the "broker" field empty to disable it
+entirely.
 
-> ⚠️ L'interface n'a **pas d'authentification** : réseau local uniquement,
-> ne jamais l'exposer sur Internet (pas de redirection de port).
+> ⚠️ The interface has **no authentication**: local network only, never
+> expose it to the Internet (no port forwarding).
 
-## 3. API HTTP
+## 3. HTTP API
 
-Les mêmes actions, pilotables par n'importe quel client HTTP :
+The same actions, drivable by any HTTP client:
 
-| Requête | Effet |
+| Request | Effect |
 |---|---|
-| `POST /api/cmd?ch=volet1&a=up` | Monter le volet 1 |
-| `POST /api/cmd?ch=volet3&a=down` | Descendre le volet 3 |
-| `POST /api/cmd?ch=general&a=stop` | Stop / position favorite (tous) |
-| `POST /api/cmd?ch=volet2&a=prog` | Appairage du volet 2 |
-| `GET /api/status` | État radio + canaux (JSON) |
+| `POST /api/cmd?ch=volet1&a=up` | Open shutter 1 |
+| `POST /api/cmd?ch=volet3&a=down` | Close shutter 3 |
+| `POST /api/cmd?ch=general&a=stop` | Stop / favourite position (all) |
+| `POST /api/cmd?ch=volet2&a=prog` | Pair shutter 2 |
+| `GET /api/status` | Radio state + channel list (JSON) |
 
-Canaux : les `id` des canaux gérés sur la page `/config` (par défaut
-`volet1` … `volet4` et `general` ; liste visible sur `/api/status`).
-Actions : `up`, `down`, `stop` (ou `my`), `prog`.
+Channels: the `id`s of the channels managed on the `/config` page (defaults
+`volet1` … `volet4` and `general`; list visible on `/api/status`).
+Actions: `up`, `down`, `stop` (or `my`), `prog`.
 
 ```sh
 curl -X POST "http://192.168.1.42/api/cmd?ch=general&a=down"
 curl http://192.168.1.42/api/status
 ```
 
-Exemples d'usage : nœud *http request* dans Node-RED, scénario Jeedom
-(requête HTTP), script cron sur un NAS, raccourci iOS/Android…
+Usage examples: *http request* node in Node-RED, Jeedom HTTP scenario,
+cron script on a NAS, iOS/Android shortcuts…
 
-## 4. MQTT générique
+## 4. Generic MQTT
 
-Les topics fonctionnent avec **n'importe quel broker** (Mosquitto seul,
-Domoticz, OpenHAB, ioBroker…) — la découverte Home Assistant n'est qu'une
-couche optionnelle par-dessus :
+The topics work with **any broker** (standalone Mosquitto, Domoticz,
+OpenHAB, ioBroker…) — Home Assistant discovery is just an optional layer
+on top:
 
-| Topic | Sens | Payload |
+| Topic | Direction | Payload |
 |---|---|---|
-| `somfy_rts/volet1/set` … `volet4/set`, `general/set` | → ESP32 | `OPEN`, `CLOSE`, `STOP`, `MY`, `PROG` |
-| `somfy_rts/availability` | ESP32 → | `online` / `offline` (retenu, LWT) |
+| `somfy_rts/<channel-id>/set` | → ESP32 | `OPEN`, `CLOSE`, `STOP`, `MY`, `PROG` |
+| `somfy_rts/availability` | ESP32 → | `online` / `offline` (retained, LWT) |
 
 ```sh
 mosquitto_pub -h 192.168.1.10 -u somfy -P '...' -t somfy_rts/volet1/set -m OPEN
 ```
 
-Si vous n'utilisez pas Home Assistant, mettez `HA_DISCOVERY_ENABLED = false`
-dans `include/config.h` : l'ESP32 arrête de publier les messages de
-découverte `homeassistant/...` (tout le reste est identique).
+If you don't use Home Assistant, set `HA_DISCOVERY_ENABLED = false` in
+`include/config.h`: the ESP32 stops publishing `homeassistant/...`
+discovery messages (everything else is identical).
 
-## Et sans réseau du tout ?
+## And with no network at all?
 
-Tant que rien n'est configuré dans le portail, le contrôleur fonctionne en
-CLI série seule (le portail se referme au bout de 5 minutes et la radio
-n'est jamais bloquée) — utile pour une première validation radio avant de
-configurer le réseau.
+As long as nothing is configured in the portal, the controller works in
+serial-CLI-only mode (the portal closes after 5 minutes and the radio is
+never blocked) — handy for a first radio validation before setting up the
+network.

@@ -1,105 +1,100 @@
-# Installation du Raspberry Pi (Home Assistant OS)
+# Raspberry Pi setup (Home Assistant OS)
 
-Le Raspberry Pi héberge **Home Assistant** et le broker **Mosquitto** auxquels
-l'ESP32 se connecte. Ce guide installe **Home Assistant OS** : le système
-officiel « clé en main » — le Pi est entièrement dédié à Home Assistant,
-tout se gère depuis l'interface web (add-ons en 1 clic, sauvegardes,
-mises à jour).
+The Raspberry Pi hosts **Home Assistant** and the **Mosquitto** broker the
+ESP32 connects to. This guide installs **Home Assistant OS**: the official
+turnkey system — the Pi is fully dedicated to Home Assistant and everything
+is managed from the web UI (one-click add-ons, backups, updates).
 
-> Matériel conseillé : Raspberry Pi 4 (2 Go ou plus) ou Pi 5, carte SD 32 Go+
-> de bonne qualité, et de préférence branché en **Ethernet** (le WiFi est
-> configurable mais moins simple sur Home Assistant OS).
+> Recommended hardware: Raspberry Pi 4 (2 GB or more) or Pi 5, a good
+> 32 GB+ SD card, and preferably **Ethernet** (WiFi is possible but less
+> straightforward on Home Assistant OS).
 
-## 1. Flasher la carte SD
+## 1. Flash the SD card
 
-Avec [Raspberry Pi Imager](https://www.raspberrypi.com/software/) :
+With [Raspberry Pi Imager](https://www.raspberrypi.com/software/):
 
-1. **Choisir l'OS** → *Other specific-purpose OS* → *Home assistants and
-   home automation* → **Home Assistant** → votre modèle de Pi.
-2. Flasher la carte, l'insérer dans le Pi, brancher l'**Ethernet** et
-   l'alimentation.
+1. **Choose OS** → *Other specific-purpose OS* → *Home assistants and home
+   automation* → **Home Assistant** → your Pi model.
+2. Flash the card, insert it, connect **Ethernet** and power.
 
-> Remarque : les options avancées de l'Imager (SSH, WiFi, utilisateur) ne
-> s'appliquent pas à Home Assistant OS — c'est normal, tout se configure
-> ensuite dans le navigateur.
+> Note: the Imager's advanced options (SSH, WiFi, user) do not apply to
+> Home Assistant OS — that's expected, everything is configured in the
+> browser afterwards.
 
-## 2. Premier démarrage
+## 2. First boot
 
-1. Attendre 10 à 20 minutes (le Pi télécharge la dernière version de HA).
-2. Ouvrir `http://homeassistant.local:8123` (ou l'IP du Pi, visible dans
-   l'interface de votre box).
-3. Créer le compte administrateur, nommer l'installation, choisir
-   l'emplacement.
+1. Wait 10–20 minutes (the Pi downloads the latest HA version).
+2. Open `http://homeassistant.local:8123` (or the Pi's IP, visible in your
+   router's interface).
+3. Create the admin account, name the installation, set the location.
 
-**IP fixe recommandée** : faites une **réservation DHCP** dans l'interface de
-votre box (associer l'adresse MAC du Pi à une IP fixe, ex. `192.168.1.10`).
-Le `MQTT_HOST` du `secrets.h` de l'ESP32 pointera vers cette IP.
+**Fixed IP recommended**: add a **DHCP reservation** in your router
+(bind the Pi's MAC address to a fixed IP, e.g. `192.168.1.10`). The MQTT
+broker address configured in the ESP32 will point to this IP.
 
-## 3. Installer le broker Mosquitto (add-on)
+## 3. Install the Mosquitto broker (add-on)
 
-1. **Paramètres → Modules complémentaires → Boutique des modules**.
-2. Chercher **Mosquitto broker** → *Installer*.
-3. Activer « Démarrer au boot » puis *Démarrer*.
+1. **Settings → Add-ons → Add-on store**.
+2. Search **Mosquitto broker** → *Install*.
+3. Enable "Start on boot", then *Start*.
 
-## 4. Créer l'utilisateur MQTT de l'ESP32
+## 4. Create the ESP32's MQTT user
 
-L'add-on Mosquitto accepte les comptes Home Assistant :
+The Mosquitto add-on accepts Home Assistant accounts:
 
-1. **Paramètres → Personnes → Utilisateurs** (onglet) → *Ajouter un
-   utilisateur*.
-2. Nom : `somfy`, mot de passe solide. Cocher « Peut uniquement se connecter
-   depuis le réseau local ».
+1. **Settings → People → Users** tab → *Add user*.
+2. Name: `somfy`, strong password. Tick "Can only log in from the local
+   network".
 
-## 5. Activer l'intégration MQTT
+## 5. Enable the MQTT integration
 
-1. **Paramètres → Appareils et services** : l'intégration **MQTT** se
-   propose en général toute seule dès que Mosquitto tourne → *Configurer* et
-   valider (elle pointe automatiquement vers l'add-on).
-2. Sinon : *Ajouter une intégration* → MQTT → broker `core-mosquitto`,
+1. **Settings → Devices & Services**: the **MQTT** integration usually
+   offers itself as soon as Mosquitto runs → *Configure* and confirm (it
+   points to the add-on automatically).
+2. Otherwise: *Add integration* → MQTT → broker `core-mosquitto`,
    port `1883`.
 
-## 6. Côté ESP32
+## 6. ESP32 side
 
-Ouvrez la page réseau de l'ESP32 — **`http://<IP-de-l'ESP32>/config`** si
-son WiFi est déjà configuré, sinon via le portail `RTS-Somfy-Config` — et
-renseignez : broker = IP du Pi (ex. `192.168.1.10`), port 1883,
-utilisateur `somfy` + mot de passe de l'étape 4. Aucune recompilation.
-L'appareil « Somfy RTS Controller » et ses 5 covers apparaissent dans
-**Paramètres → Appareils et services → MQTT**
-(voir [HOME_ASSISTANT.md](HOME_ASSISTANT.md)).
+Open the ESP32's settings page — **`http://<esp32-ip>/config`** if its
+WiFi is already configured, otherwise through the `RTS-Somfy-Config`
+portal — and fill in: broker = the Pi's IP (e.g. `192.168.1.10`), port
+1883, user `somfy` + the password from step 4. No recompiling.
+The "Somfy RTS Controller" device and its covers appear in
+**Settings → Devices & Services → MQTT**
+(see [HOME_ASSISTANT.md](HOME_ASSISTANT.md)).
 
-## 7. Application mobile et accès depuis l'extérieur
+## 7. Mobile app and remote access
 
-L'app officielle **Home Assistant Companion** (iOS/Android) : à la maison,
-entrer `http://192.168.1.10:8123` au premier lancement.
+The official **Home Assistant Companion** app (iOS/Android): at home,
+enter `http://192.168.1.10:8123` on first launch.
 
-Pour piloter les volets **depuis l'extérieur**, deux options :
+To control the shutters **away from home**, two options:
 
-- **Home Assistant Cloud (Nabu Casa)** — ~6,50 €/mois : zéro configuration
-  réseau, l'app marche partout, et ça finance le développement de HA
-  (Paramètres → Home Assistant Cloud).
-- **Tailscale** (gratuit) — VPN privé, rien n'est exposé sur Internet :
-  installer l'**add-on Tailscale** (même boutique qu'à l'étape 3), lier son
-  compte via le lien affiché dans les logs de l'add-on, installer l'app
-  Tailscale sur le téléphone (même compte), puis utiliser l'IP Tailscale du
-  Pi (`100.x.y.z`) dans l'app HA. L'app bascule toute seule entre URL
-  interne et externe si vous renseignez les deux.
+- **Home Assistant Cloud (Nabu Casa)** — ~€6.50/month: zero network
+  configuration, the app works everywhere, and it funds HA development
+  (Settings → Home Assistant Cloud).
+- **Tailscale** (free) — private VPN, nothing exposed to the Internet:
+  install the **Tailscale add-on** (same store as step 3), link your
+  account via the link shown in the add-on logs, install the Tailscale
+  app on your phone (same account), then use the Pi's Tailscale IP
+  (`100.x.y.z`) in the HA app. The app switches between internal and
+  external URLs by itself if you set both.
 
-À éviter si vous débutez : ouvrir le port 8123 sur la box (exposition
-directe de HA sur Internet).
+Avoid if you're starting out: opening port 8123 on your router (direct
+exposure of HA to the Internet).
 
-## 8. Sauvegardes
+## 8. Backups
 
-**Paramètres → Système → Sauvegardes** : programmer une sauvegarde
-automatique hebdomadaire. Elle inclut la configuration HA et les add-ons
-(dont Mosquitto et ses utilisateurs).
+**Settings → System → Backups**: schedule a weekly automatic backup. It
+includes the HA configuration and add-ons (Mosquitto and its users).
 
-## Dépannage
+## Troubleshooting
 
-| Symptôme | Piste |
+| Symptom | Lead |
 |---|---|
-| `homeassistant.local` introuvable | Utiliser l'IP directement (visible dans la box) ; premier boot long (10-20 min) |
-| ESP32 : `rc=-2` | IP du Pi correcte dans `secrets.h` ? Add-on Mosquitto démarré ? |
-| ESP32 : `rc=4`/`rc=5` | Utilisateur/mot de passe (étape 4) ≠ `secrets.h` |
-| Rien dans HA | Intégration MQTT configurée (étape 5) ? Chercher « Somfy » dans Appareils et services → MQTT |
-| Entités « indisponibles » | L'ESP32 est hors ligne : vérifier son alimentation/WiFi (`status` en série) |
+| `homeassistant.local` not found | Use the IP directly (visible in the router); first boot is long (10–20 min) |
+| ESP32: `rc=-2` | Correct Pi IP on the `/config` page? Mosquitto add-on started? |
+| ESP32: `rc=4`/`rc=5` | Username/password (step 4) don't match |
+| Nothing in HA | MQTT integration configured (step 5)? Search "Somfy" in Devices & Services → MQTT |
+| Entities "unavailable" | ESP32 offline: check its power/WiFi (`status` over serial) |

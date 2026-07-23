@@ -1,7 +1,7 @@
 # PlatformIO
 .pio/
 
-# Ancien mecanisme d'identifiants (remplace par le portail captif)
+# Legacy credentials mechanism (replaced by the captive portal)
 include/secrets.h
 
 # VSCode (on garde extensions.json si ajouté volontairement)

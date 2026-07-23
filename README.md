@@ -1,212 +1,213 @@
 # RTS Somfy Controller
 
-> Contrôleur DIY pour volets roulants **Somfy RTS** (433,42 MHz) — ESP32-S3 +
-> CC1101, intégré à **Home Assistant** via MQTT.
+> DIY controller for **Somfy RTS** roller shutters (433.42 MHz) — ESP32-S3 +
+> CC1101, integrated with **Home Assistant** over MQTT.
 
-<!-- Après publication sur GitHub, remplacer VOTRE-COMPTE puis décommenter :
-[![Build](https://github.com/VOTRE-COMPTE/RTS_somfy_controller/actions/workflows/build.yml/badge.svg)](https://github.com/VOTRE-COMPTE/RTS_somfy_controller/actions)
+<!-- After publishing on GitHub, replace YOUR-ACCOUNT and uncomment:
+[![Build](https://github.com/YOUR-ACCOUNT/RTS_somfy_controller/actions/workflows/build.yml/badge.svg)](https://github.com/YOUR-ACCOUNT/RTS_somfy_controller/actions)
 -->
-[![Licence: MIT](https://img.shields.io/badge/licence-MIT-green.svg)](LICENSE)
+[![License: MIT](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
 [![PlatformIO](https://img.shields.io/badge/PlatformIO-ESP32--S3-orange.svg)](https://platformio.org/)
 
-Le firmware émule **5 télécommandes Somfy** : une par volet plus une
-**générale** (tous les volets d'un coup), avec *rolling codes* persistés en
-NVS — les volets le voient comme des télécommandes Somfy authentiques.
+The firmware emulates multiple **virtual Somfy remotes** (one per shutter,
+plus optional group remotes), with rolling codes persisted in NVS — shutters
+see them as genuine Somfy remotes.
 
-## ✨ Fonctionnalités
+## ✨ Features
 
-- 🎛️ **Canaux gérés depuis le navigateur** : ajoutez, renommez, supprimez
-  vos volets et générales sur la page web de l'ESP32, comme sur un produit
-  fini — adresses radio auto-générées, entités Home Assistant créées et
-  retirées en direct, zéro modification de code
-- 🏠 **Home Assistant** : découverte MQTT automatique (les volets apparaissent
-  seuls comme entités `cover`), disponibilité online/offline (LWT)
-- 🌐 **Interface web embarquée + API HTTP** : contrôle depuis un navigateur
-  ou un script, sans hub ni broker — HA n'est pas obligatoire
-- 🌍 **Français ou anglais** : langue de l'interface sélectionnable dans
-  Réglages (notice d'utilisation intégrée dans les deux langues)
-- 📡 **MQTT générique** : compatible Domoticz, OpenHAB, ioBroker…
-  (découverte HA désactivable)
-- 🔧 **CLI série** pour les tests, l'appairage et le diagnostic
-  (`status`, surveillance SPI continue, rolling codes visibles)
-- 💡 **LED d'état** : vert = radio OK, rouge = problème SPI, flash bleu = envoi
-- 📲 **Configuration sans recompiler** : WiFi et MQTT se règlent depuis le
-  téléphone via un **portail captif** (aucun identifiant dans le code) —
-  changement de box ? Le portail réapparaît tout seul
-- 📴 Sans réseau configuré, fonctionne en mode CLI série seule
+- 🎛️ **Channels managed from your browser**: add, rename and delete
+  shutters and group remotes on the ESP32's web page, like a finished
+  product — auto-generated radio addresses, Home Assistant entities
+  created and removed live, zero code changes
+- 🏠 **Home Assistant**: automatic MQTT discovery (shutters appear on
+  their own as `cover` entities), online/offline availability (LWT)
+- 🌐 **Embedded web interface + HTTP API**: control from a browser or a
+  script, no hub and no broker required — HA is optional
+- 🌍 **French or English** interface, selectable in Settings (built-in
+  user guide in both languages)
+- 📡 **Generic MQTT**: works with Domoticz, OpenHAB, ioBroker…
+  (HA discovery can be disabled)
+- 🔧 **Serial CLI** for testing, pairing and diagnostics
+  (`status`, continuous SPI monitoring, visible rolling codes)
+- 💡 **Status LED**: green = radio OK, red = SPI problem, blue flash = frame sent
+- 📲 **No recompiling to configure**: WiFi and MQTT are set from your phone
+  through a **captive portal** (no credentials in the code) — new router?
+  The portal reappears by itself
+- 📴 Without any network configured, works in serial-CLI-only mode
 
-## 🛠️ Matériel
+## 🛠️ Hardware
 
-| Composant | Rôle | Prix indicatif |
+| Component | Role | Approx. price |
 |---|---|---|
-| ESP32-S3-WROOM (DevKitC-1 ou clone) | Microcontrôleur WiFi | ~8 € |
-| EBYTE E07-M1101D (CC1101) | Émetteur 433 MHz | ~5 € |
-| Antenne 433 MHz (SMA) | **Obligatoire** pour émettre | ~3 € |
-| Fils Dupont | Câblage | — |
+| ESP32-S3-WROOM (DevKitC-1 or clone) | WiFi microcontroller | ~8 € |
+| EBYTE E07-M1101D (CC1101) | 433 MHz transmitter | ~5 € |
+| 433 MHz antenna (SMA) | **Required** to transmit | ~3 € |
+| Dupont wires | Wiring | — |
 
-Câblage (détails et pièges dans [docs/HARDWARE.md](docs/HARDWARE.md)) :
+Wiring (details and pitfalls in [docs/HARDWARE.md](docs/HARDWARE.md)):
 
 | E07-M1101D | VCC | GND | GDO0 | CSN | SCK | MOSI | MISO |
 |---|---|---|---|---|---|---|---|
 | **ESP32-S3** | 3V3 | GND | GPIO4 | GPIO10 | GPIO12 | GPIO11 | GPIO13 |
 
-## 🚀 Démarrage rapide
+## 🚀 Quick start
 
-Prérequis : [VSCode](https://code.visualstudio.com/) +
-[extension PlatformIO](https://platformio.org/) (ou PlatformIO Core).
+Prerequisites: [VSCode](https://code.visualstudio.com/) +
+[PlatformIO extension](https://platformio.org/) (or PlatformIO Core).
 
 ```sh
-git clone https://github.com/VOTRE-COMPTE/RTS_somfy_controller.git
+git clone https://github.com/YOUR-ACCOUNT/RTS_somfy_controller.git
 cd RTS_somfy_controller
 
-pio run                 # compiler
-pio run -t upload       # téléverser
-pio device monitor      # moniteur série, 115200 bauds
+pio run                 # build
+pio run -t upload       # flash (board connected over USB)
+pio device monitor      # serial monitor, 115200 baud
 ```
 
-Au démarrage, le firmware vérifie la liaison avec le CC1101 :
+On boot the firmware checks the CC1101 link:
 `[OK] CC1101 detecte (VERSION = 0x14)`.
 
-### Configuration WiFi + MQTT (sans toucher au code)
+### WiFi + MQTT setup (no code editing)
 
-Au premier démarrage, l'ESP32 crée le réseau WiFi **`RTS-Somfy-Config`** :
+On first boot the ESP32 starts the **`RTS-Somfy-Config`** WiFi network:
 
-1. Connectez-vous-y avec votre téléphone — la page de configuration s'ouvre
-   (sinon : `http://192.168.4.1/`).
-2. Choisissez votre WiFi, entrez son mot de passe, et renseignez si besoin
-   le broker MQTT (IP du Raspberry, utilisateur, mot de passe — laisser
-   vide pour se passer de MQTT).
-3. Validez : l'ESP32 mémorise tout et se connecte.
+1. Join it with your phone — the configuration page opens automatically
+   (otherwise browse to `http://192.168.4.1/`).
+2. Pick your WiFi, enter its password, and optionally fill in the MQTT
+   broker (Raspberry Pi IP, username, password — leave empty to skip MQTT).
+3. Confirm: the ESP32 stores everything and connects.
 
-Ensuite, tout se gère **sans câble ni recompilation** :
+Afterwards, everything is managed **without cable or recompiling**:
 
-- broker MQTT à modifier (Raspberry installé plus tard, IP changée…) →
-  page **`http://<IP-de-l'ESP32>/config`** ;
-- WiFi introuvable (nouvelle box…) → le portail se rouvre automatiquement
-  après ~2 min ; bouton « Changer de WiFi » sur `/config` pour le forcer.
+- MQTT broker changes → page **`http://<esp32-ip>/config`**;
+- WiFi gone (new router…) → the portal reopens automatically after ~2 min;
+  a "Change WiFi network" button on `/config` forces it.
 
-Le moniteur série reste un plan B : `config` (portail), `netreset`
-(tout effacer — les appairages des volets sont conservés).
+The serial monitor stays available as a fallback: `config` (portal),
+`netreset` (wipe network config — shutter pairings are kept).
 
-### Commandes série
+### Serial commands
 
-| Commande | Action |
+| Command | Action |
 |---|---|
-| `1u` / `1d` / `1s` | Volet 1 : monter / descendre / stop-favori |
-| `2u` … `4s` | Idem volets 2 à 4 |
-| `0u` / `0d` / `0s` | Télécommande générale (tous les volets) |
-| `1p` … `4p`, `0p` | Appairage (bouton Prog) → [docs/PAIRING.md](docs/PAIRING.md) |
-| `check` / `status` / `help` | Diagnostic radio / état complet / aide |
-| `config` / `netreset` | Portail WiFi-MQTT / effacer la config réseau |
+| `1u` / `1d` / `1s` | Channel 1: open / close / stop-favourite |
+| `2u` … | Same for the other channels (`help` lists the mapping) |
+| `1p` … | Pairing (Prog button) → [docs/PAIRING.md](docs/PAIRING.md) |
+| `check` / `status` / `help` | Radio check / full status / help |
+| `config` / `netreset` | WiFi-MQTT portal / wipe network config |
 
-### Appairage d'un volet (résumé)
+### Pairing a shutter (summary)
 
-1. Bouton **PROG** (~3 s) de la télécommande d'origine → le volet fait un
-   va-et-vient.
-2. Taper `1p` dans le moniteur série → nouveau va-et-vient : appairé ✅
+1. Press and hold **PROG** (~3 s) on the original remote → the shutter
+   briefly jogs.
+2. Press "prog" on the shutter's row in the web page (or `1p` in the
+   CLI) → it jogs again: paired ✅
 
-Procédure complète, rolling codes et dépannage : [docs/PAIRING.md](docs/PAIRING.md).
+Full procedure, rolling codes and troubleshooting:
+[docs/PAIRING.md](docs/PAIRING.md).
 
-## 🧩 Adapter à votre installation
+## 🧩 Adapting to your home
 
-**Tout se fait depuis l'interface web**, comme sur un produit du commerce :
-la page **`http://<IP-de-l'ESP32>/config`** permet d'**ajouter**,
-**renommer** et **supprimer** des canaux (volets, générales) — la liste
-vit dans la flash de l'ESP32, les adresses radio sont auto-générées
-(uniques par appareil), et la CLI, l'interface web, l'API et Home
-Assistant se mettent à jour instantanément (entités créées/retirées).
+**Everything happens in the web interface**, like a commercial product: the
+**`http://<esp32-ip>/config`** page lets you **add**, **rename** and
+**delete** channels (shutters, group remotes) — the list lives in the
+ESP32's flash, radio addresses are auto-generated (unique per device), and
+the CLI, web page, API and Home Assistant update instantly.
 
-Après un ajout : appairez le canal à son volet (bouton PROG de la
-télécommande d'origine, puis « prog » sur la page volets). Une
-« générale » est un canal ordinaire appairé sur plusieurs moteurs.
-Supprimer un canal retire son entité HA et son rolling code.
+After adding a channel, pair it with its shutter (PROG on the original
+remote, then "prog" on the Shutters page). A "group" remote is just a
+regular channel paired with several motors. Deleting a channel removes its
+HA entity and its rolling code.
 
-La table `DEFAULT_CHANNELS` de [include/config.h](include/config.h)
-(4 volets + 1 générale) ne sert qu'au **tout premier démarrage**.
+The `DEFAULT_CHANNELS` table in [include/config.h](include/config.h)
+(4 shutters + 1 group) is only used on the **very first boot**.
 
 ## 🏠 Home Assistant
 
-L'ESP32 se connecte au broker Mosquitto et publie sa configuration en
-**découverte MQTT** : un appareil « Somfy RTS Controller » avec 5 entités
-`cover` apparaît, sans une ligne de YAML.
+The ESP32 connects to your Mosquitto broker and publishes its configuration
+via **MQTT discovery**: a "Somfy RTS Controller" device appears with one
+`cover` entity per channel — not a single line of YAML.
 
-- Installation du Raspberry Pi (Home Assistant OS, Mosquitto, app mobile,
-  accès à distance) : [docs/RASPBERRY.md](docs/RASPBERRY.md)
-- Intégration, topics MQTT, automatisations « mode vacances » :
+- Raspberry Pi setup (Home Assistant OS, Mosquitto, mobile app, remote
+  access): [docs/RASPBERRY.md](docs/RASPBERRY.md)
+- Integration, MQTT topics, "vacation mode" automations:
   [docs/HOME_ASSISTANT.md](docs/HOME_ASSISTANT.md)
 
-> ⚠️ Somfy RTS est **unidirectionnel** : le moteur ne renvoie jamais sa
-> position. Les entités fonctionnent en mode « optimiste ».
+> ⚠️ Somfy RTS is **one-way**: the motor never reports its position.
+> Entities operate in "optimistic" mode.
 
-## 🔌 Sans Home Assistant
+## 🔌 Without Home Assistant
 
-HA est optionnel — quatre modes de pilotage indépendants
-([docs/INTEGRATIONS.md](docs/INTEGRATIONS.md)) :
+HA is optional — four independent control paths
+([docs/INTEGRATIONS.md](docs/INTEGRATIONS.md)):
 
-- **Interface web embarquée** : `http://<IP-de-l'ESP32>/` — boutons
-  ▲ ■ ▼ dans le navigateur, zéro hub ;
-- **API HTTP** : `POST /api/cmd?ch=volet1&a=up`, `GET /api/status` —
-  scripts, Node-RED, Jeedom… ;
-- **MQTT générique** : topics `somfy_rts/<canal>/set` avec n'importe quel
-  broker (`HA_DISCOVERY_ENABLED = false` pour couper la découverte HA) ;
-- **CLI série** : sans aucun réseau (laisser le champ broker vide dans le
-  portail désactive MQTT).
+- **Embedded web interface**: `http://<esp32-ip>/` — ▲ ■ ▼ buttons in the
+  browser, zero hub;
+- **HTTP API**: `POST /api/cmd?ch=volet1&a=up`, `GET /api/status` —
+  scripts, Node-RED, Jeedom…;
+- **Generic MQTT**: `somfy_rts/<channel>/set` topics with any broker
+  (`HA_DISCOVERY_ENABLED = false` to silence HA discovery);
+- **Serial CLI**: no network at all.
 
-## 📦 Boîtier 3D
+## 📦 3D-printed enclosure
 
-CAO du boîtier (Fusion 360) dans [hardware/](hardware/) : sources `.f3d` +
-`.step`, STL prêts à imprimer et paramètres d'impression.
+Enclosure CAD (Fusion 360) in [hardware/](hardware/): `.f3d` + `.step`
+sources, print-ready STLs and print settings.
 
-## 📁 Structure du projet
+## 📁 Project layout
 
 ```
 ├── include/
-│   ├── config.h            # Broches, fréquence, canaux, topics MQTT
-│   ├── CC1101.h            # Pilote CC1101 minimal (maison)
-│   ├── HaMqtt.h            # Réseau : portail captif, MQTT, découverte HA
-│   └── WebUi.h             # Interface web embarquée + API HTTP
+│   ├── config.h            # Pins, frequency, MQTT, factory channels
+│   ├── CC1101.h            # Minimal CC1101 driver (custom)
+│   ├── Channels.h          # Channel list in NVS, managed from the web UI
+│   ├── HaMqtt.h            # Network: captive portal, MQTT, HA discovery
+│   └── WebUi.h             # Embedded web interface + HTTP API
 ├── src/
-│   ├── main.cpp            # CLI série + orchestration
-│   ├── CC1101.cpp          # OOK 433,42 MHz, mode série asynchrone
-│   ├── HaMqtt.cpp          # WiFiManager, MQTT, découverte HA, LWT
-│   └── WebUi.cpp           # Interface web embarquée + API HTTP
-├── docs/                   # Documentation (français)
-├── hardware/               # CAO du boîtier (.f3d/.step/.stl)
+│   ├── main.cpp            # Serial CLI + orchestration
+│   ├── CC1101.cpp          # OOK 433.42 MHz, async serial mode
+│   ├── Channels.cpp
+│   ├── HaMqtt.cpp          # WiFiManager, MQTT, HA discovery, LWT
+│   └── WebUi.cpp           # Web UI (bilingual FR/EN) + HTTP API
+├── docs/                   # Documentation
+├── hardware/               # Enclosure CAD (.f3d/.step/.stl)
 └── platformio.ini
 ```
 
-Choix techniques notables : pilote CC1101 écrit pour le projet (~150 lignes,
-registres documentés — Somfy RTS n'a besoin que d'une config OOK fixe en mode
-série asynchrone, la trame étant bit-bangée sur GDO0) ; protocole RTS via
+Notable technical choices: a purpose-built CC1101 driver (~150 lines,
+documented registers — Somfy RTS only needs a fixed OOK configuration in
+async serial mode, the frame being bit-banged on GDO0); RTS protocol via
 [Somfy_Remote_Lib](https://github.com/Legion2/Somfy_Remote_Lib).
 
-## 🗺️ Feuille de route
+## 🗺️ Roadmap
 
-Voir [docs/ROADMAP.md](docs/ROADMAP.md) — phase 1 (chaîne radio) validée,
-phase 2 (Home Assistant) en cours de déploiement.
+See [docs/ROADMAP.md](docs/ROADMAP.md) — phase 1 (radio chain) validated,
+phase 2 (Home Assistant) being deployed.
 
-## 🤝 Contribuer
+## 🤝 Contributing
 
-Issues et PR bienvenues — voir [CONTRIBUTING.md](CONTRIBUTING.md).
-La CI compile chaque commit et PR.
+Issues and PRs welcome — see [CONTRIBUTING.md](CONTRIBUTING.md).
+CI builds every commit and PR.
 
-## ⚠️ Avertissements
+## ⚠️ Disclaimers
 
-- N'utilisez ce projet que sur **vos propres équipements**.
-- Vérifiez la réglementation locale d'émission radio (433 MHz, bande ISM).
-- Après appairage : ne changez pas les adresses dans `config.h` et
-  n'effacez pas la flash (`pio run -t erase`), sinon ré-appairage.
-- Émettre **sans antenne** peut endommager le module radio.
+- Only use this project on **your own equipment**.
+- Check your local radio regulations (433 MHz ISM band).
+- After pairing: don't erase the flash (`pio run -t erase`), or you will
+  have to pair everything again.
+- Transmitting **without an antenna** can damage the radio module.
 
-## 🙏 Remerciements
+## 🙏 Acknowledgements
 
 - [Legion2/Somfy_Remote_Lib](https://github.com/Legion2/Somfy_Remote_Lib) —
-  protocole RTS et stockage NVS (Apache-2.0)
+  RTS protocol and NVS rolling-code storage (Apache-2.0)
 - [knolleary/PubSubClient](https://github.com/knolleary/pubsubclient) —
-  client MQTT (MIT)
+  MQTT client (MIT)
+- [tzapu/WiFiManager](https://github.com/tzapu/WiFiManager) —
+  captive portal (MIT)
 - [Pushstack](https://pushstack.wordpress.com/somfy-rts-protocol/) —
-  rétro-ingénierie du protocole Somfy RTS
+  Somfy RTS protocol reverse engineering
 
-## 📄 Licence
+## 📄 License
 
-[MIT](LICENSE) — firmware, documentation et fichiers CAO.
+[MIT](LICENSE) — firmware, documentation and CAD files.

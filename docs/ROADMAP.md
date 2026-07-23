@@ -1,40 +1,42 @@
-# Feuille de route
+# Roadmap
 
-## Phase 1 — Test de la chaîne radio ✅
+## Phase 1 — Radio chain ✅
 
-- [x] Pilote CC1101 minimal (OOK 433,42 MHz, mode série asynchrone)
-- [x] Protocole Somfy RTS (Somfy_Remote_Lib) + rolling codes en NVS
-- [x] CLI série : monter / descendre / stop / appairage pour 4 volets
-- [x] Télécommande générale virtuelle (canal 0, tous les volets)
-- [x] Chaîne validée sur volet réel (volet 1 appairé et piloté, 22/07/2026)
-- [ ] Appairage des volets 2-4 + de la générale sur les 4 moteurs
+- [x] Minimal CC1101 driver (OOK 433.42 MHz, async serial mode)
+- [x] Somfy RTS protocol (Somfy_Remote_Lib) + rolling codes in NVS
+- [x] Serial CLI: open / close / stop / pairing
+- [x] Virtual group remote (controls all shutters)
+- [x] Chain validated on a real shutter (shutter 1 paired and driven,
+      July 22, 2026)
+- [ ] Pair shutters 2–4 + the group remote on all 4 motors
 
-## Phase 2 — Intégration Home Assistant (MQTT en WiFi) 🚧
+## Phase 2 — Home Assistant integration (MQTT over WiFi) 🚧
 
-Home Assistant tourne sur un **Raspberry Pi**. L'ESP32-S3 se connecte
-**directement en MQTT** au broker du Pi — voir
+Home Assistant runs on a **Raspberry Pi**. The ESP32-S3 connects
+**directly over MQTT** to the Pi's broker — see
 [HOME_ASSISTANT.md](HOME_ASSISTANT.md).
 
-- [x] Connexion WiFi par **portail captif** (aucun identifiant dans le
-      code ; WiFi et broker MQTT configurables depuis le téléphone,
-      réouverture auto si le réseau disparaît)
-- [x] Client MQTT vers le broker Mosquitto (reconnexion auto, non bloquant)
-- [x] **Découverte MQTT Home Assistant** : 5 entités `cover` (4 volets +
-      générale) regroupées dans un appareil
-- [x] Disponibilité (LWT online/offline)
-- [ ] Validation de bout en bout avec Home Assistant sur le Raspberry Pi
-- [ ] Position estimée par temps de course (optionnel — RTS est
-      unidirectionnel, le moteur ne renvoie jamais son état)
+- [x] WiFi via **captive portal** (no credentials in the code; WiFi and
+      MQTT broker configurable from a phone, auto-reopens if the network
+      disappears)
+- [x] MQTT client to the Mosquitto broker (auto-reconnect, non-blocking)
+- [x] **Home Assistant MQTT discovery**: one `cover` entity per channel,
+      grouped under one device
+- [x] Availability (LWT online/offline)
+- [ ] End-to-end validation with Home Assistant on the Raspberry Pi
+- [ ] Position estimated by travel time (optional — RTS is one-way, the
+      motor never reports its state)
 
-## Phase 3 — Confort
+## Phase 3 — Comfort
 
-- [x] Commandes groupées (télécommande générale, canal 0)
-- [x] Canaux gérés depuis l'interface web (ajout/renommage/suppression,
-      persistés en NVS, adresses auto-générées, entités HA synchronisées —
-      config.h ne fournit que les canaux du premier démarrage)
-- [x] Interface web bilingue FR/EN (choix persisté, notice intégrée)
-- [x] Interface web embarquée + API HTTP (contrôle sans Home Assistant,
-      voir [INTEGRATIONS.md](INTEGRATIONS.md))
-- [x] MQTT générique (découverte HA désactivable, MQTT désactivable)
-- [ ] OTA (mise à jour du firmware par WiFi)
-- [ ] CI : vérification de format (clang-format) en plus de la compilation
+- [x] Group commands (virtual group remote)
+- [x] Embedded web interface + HTTP API (control without Home Assistant,
+      see [INTEGRATIONS.md](INTEGRATIONS.md))
+- [x] Generic MQTT (HA discovery can be disabled, MQTT can be disabled)
+- [x] Channels managed from the web interface (add/rename/delete,
+      persisted in NVS, auto-generated addresses, HA entities kept in
+      sync — config.h only provides first-boot channels)
+- [x] Bilingual web interface FR/EN (persisted choice, built-in user
+      guide)
+- [ ] OTA (firmware update over WiFi)
+- [ ] CI: formatting check (clang-format) on top of the build

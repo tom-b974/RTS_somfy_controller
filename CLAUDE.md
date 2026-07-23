@@ -1,61 +1,68 @@
 # RTS Somfy Controller
 
-Contrôle de 4 volets Somfy RTS (433,42 MHz) avec un ESP32-S3-WROOM et un
-module E07-M1101D (CC1101). Phase actuelle : test RF via CLI série. Phase
-suivante : intégration Home Assistant en MQTT/WiFi (voir docs/ROADMAP.md).
+Controls Somfy RTS roller shutters (433.42 MHz) with an ESP32-S3-WROOM and
+an E07-M1101D (CC1101) module. Product-style firmware: channels, WiFi and
+MQTT are all configured from the embedded web UI, nothing in code. See
+docs/ROADMAP.md for status.
 
-## Commandes
+## Commands
 
 ```sh
-pio run              # compiler
-pio run -t upload    # téléverser
-pio device monitor   # moniteur série (115200 bauds)
+pio run              # build
+pio run -t upload    # flash
+pio device monitor   # serial monitor (115200 baud)
 ```
 
-Sous Windows, si `pio` n'est pas dans le PATH :
+On Windows, if `pio` is not in PATH:
 `%USERPROFILE%\.platformio\penv\Scripts\platformio.exe`.
+The user (Neil) builds and flashes himself from VSCode — don't run
+build/upload commands unless asked.
 
 ## Architecture
 
-- `src/main.cpp` — CLI série (`1u`/`2d`/`3s`/`4p`, canal `0` = télécommande
-  générale, `check`, `status`, `help`) et orchestration.
-- `src/HaMqtt.cpp` + `include/HaMqtt.h` — réseau : WiFi par **portail
-  captif** WiFiManager (AP `RTS-Somfy-Config`, non bloquant, réouverture
-  auto après 2 min sans WiFi), MQTT + découverte Home Assistant (5 covers,
-  LWT). Config WiFi+MQTT persistée en NVS (namespace `netcfg`, distinct
-  des rolling codes `somfy`) — aucun identifiant dans le code, pas de
-  secrets.h. Commandes série `config`/`netreset`. MQTT désactivable
-  (broker vide), découverte HA désactivable (`HA_DISCOVERY_ENABLED`).
-- `src/WebUi.cpp` + `include/WebUi.h` — interface web embarquée + API HTTP
-  (port 80, sans authentification : LAN uniquement). Page `/config` :
-  gestion des canaux, broker MQTT, portail WiFi, langue. Bilingue FR/EN
-  (struct `UiText`, choix persisté en NVS namespace `ui`) avec notice
-  d'utilisation intégrée — ne jamais référencer les fichiers du dépôt
-  dans l'UI (l'utilisateur final n'a que l'appareil). S'arrête quand le
-  WiFi tombe (le portail WiFiManager utilise aussi le port 80).
-- `src/CC1101.cpp` + `include/CC1101.h` — pilote CC1101 minimal **écrit pour
-  ce projet** : OOK 433,42 MHz, mode série asynchrone (la trame RTS est
-  bit-bangée sur GDO0 pendant que la radio est en TX). Ne pas remplacer par
-  SmartRC-CC1101-Driver-Lib sans raison.
-- `Somfy_Remote_Lib` (lib_deps) — protocole RTS + `NVSRollingCodeStorage`
-  (rolling codes persistés en NVS).
-- `src/Channels.cpp` + `include/Channels.h` — liste des canaux en NVS
-  (namespace `chancfg`), gérée depuis la page web `/config` (ajout,
-  renommage, suppression). Adresses auto-générées (MAC + slot jamais
-  réutilisé). Callback `channelsSetOnChange` → main reconstruit les
-  SomfyRemote et rafraîchit la découverte HA.
-- `include/config.h` — broches, fréquence, MQTT, et `DEFAULT_CHANNELS`
-  (canaux d'usine importés au tout premier démarrage uniquement).
-- `hardware/` — CAO du boîtier (Fusion 360) : committer source `.f3d` +
-  export `.step`, STL regénérés dans `hardware/print/` (voir son README).
+- `src/main.cpp` — serial CLI (`<key><action>` per channel, `check`,
+  `status`, `config`, `netreset`, `help`) and orchestration; rebuilds the
+  SomfyRemote instances whenever the channel list changes.
+- `src/Channels.cpp` + `include/Channels.h` — channel list in NVS
+  (namespace `chancfg`), managed from the web page `/config` (add, rename,
+  delete). Auto-generated addresses (MAC + never-reused slot). The
+  `channelsSetOnChange` callback lets main rebuild remotes and refresh HA
+  discovery.
+- `src/HaMqtt.cpp` + `include/HaMqtt.h` — network: WiFi via **captive
+  portal** (WiFiManager, AP `RTS-Somfy-Config`, non-blocking, auto-reopens
+  after 2 min without WiFi), MQTT + Home Assistant discovery (one cover
+  per channel, LWT). WiFi+MQTT config persisted in NVS (namespace
+  `netcfg`, separate from rolling codes) — no credentials in code, no
+  secrets file. MQTT optional (empty broker), HA discovery optional
+  (`HA_DISCOVERY_ENABLED`).
+- `src/WebUi.cpp` + `include/WebUi.h` — embedded web UI + HTTP API
+  (port 80, no auth: LAN only). Bilingual FR/EN (`UiText` struct, choice
+  persisted in NVS namespace `ui`) with a built-in user guide — never
+  reference repository files in the UI (end users only have the device).
+  Stops while the WiFiManager portal is active (both use port 80).
+- `src/CC1101.cpp` + `include/CC1101.h` — minimal CC1101 driver **written
+  for this project**: OOK 433.42 MHz, async serial mode (the RTS frame is
+  bit-banged on GDO0 while the radio is in TX). Don't replace with
+  SmartRC-CC1101-Driver-Lib without a reason.
+- `Somfy_Remote_Lib` (lib_deps) — RTS protocol + `NVSRollingCodeStorage`.
+- `include/config.h` — pins, frequency, MQTT constants, and
+  `DEFAULT_CHANNELS` (factory channels imported on the very first boot
+  only).
+- `hardware/` — enclosure CAD (Fusion 360): commit `.f3d` source +
+  `.step` export, regenerated STLs in `hardware/print/`.
 
-## Contraintes importantes
+## Important constraints
 
-- Les `address`/`id` des canaux sont figés à la création (gérés par
-  Channels.cpp) ; ne jamais les modifier après appairage sous peine de
-  ré-appairage. Un effacement complet de la flash (`pio run -t erase`)
-  perd canaux ET rolling codes. `DEFAULT_CHANNELS` ne sert qu'au premier
-  boot : le modifier ensuite est sans effet (la NVS fait foi).
-- Le moniteur série passe par le port USB « UART » de la carte ; pour le port
-  USB natif, activer les build_flags CDC commentés dans `platformio.ini`.
-- Documentation utilisateur en **français**, dans `docs/`.
+- Channel `address`/`id` values are fixed at creation; never change them
+  after pairing (rolling-code desync → re-pairing). A full flash erase
+  (`pio run -t erase`) loses channels AND rolling codes.
+  `DEFAULT_CHANNELS` only matters on first boot: editing it later has no
+  effect (NVS is authoritative).
+- The serial monitor uses the board's "UART" USB port; for the native USB
+  port, enable the CDC build flags commented in `platformio.ini`.
+- **Repository language: English** (docs, README, commits — it's published
+  on GitHub). The web UI is bilingual FR/EN: add any new user-facing
+  string to both `UiText` tables. Serial logs are accent-free
+  French (legacy) — fine to migrate to English opportunistically.
+- Neil (the user) communicates in French: answer him in French, keep the
+  repo in English.

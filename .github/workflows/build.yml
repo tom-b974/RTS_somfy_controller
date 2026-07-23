@@ -21,8 +21,8 @@ jobs:
         with:
           python-version: '3.11'
 
-      - name: Installer PlatformIO Core
+      - name: Install PlatformIO Core
         run: pip install --upgrade platformio
 
-      - name: Compiler le firmware
+      - name: Build firmware
         run: pio run

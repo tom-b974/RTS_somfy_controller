@@ -1,28 +1,32 @@
-# Contribuer
+# Contributing
 
-Merci de votre intérêt ! Ce projet est un contrôleur domotique personnel,
-mais les contributions sont bienvenues.
+Thanks for your interest! This project is a personal home-automation
+controller, but contributions are welcome.
 
-## Signaler un problème
+## Reporting an issue
 
-Ouvrez une *issue* avec : votre matériel (carte, module radio, révision),
-les logs du moniteur série (115200 bauds) et les étapes pour reproduire.
+Open an issue with: your hardware (board, radio module, revision), the
+serial monitor logs (115200 baud) and the steps to reproduce.
 
-## Proposer une modification
+## Proposing a change
 
-1. Fork + branche depuis `main` (`git checkout -b ma-modification`).
-2. La compilation doit passer : `pio run` (la CI le vérifie sur chaque PR).
-3. Style : celui du code existant (C++ Arduino, commentaires en français,
-   config centralisée dans `include/config.h`).
-4. Documentation utilisateur en **français**, dans `docs/`.
-5. Ouvrez la *pull request* en décrivant le pourquoi.
+1. Fork + branch from `main` (`git checkout -b my-change`).
+2. The build must pass: `pio run` (CI checks every PR).
+3. Style: match the existing code (Arduino C++, configuration centralised
+   in `include/config.h`).
+4. Documentation in **English**, in `docs/`.
+5. Open the pull request explaining the why.
 
-## Points d'attention spécifiques
+## Project-specific gotchas
 
-- Aucun identifiant en dur : WiFi et MQTT passent par le portail captif
-  et la NVS (namespace `netcfg`), jamais par le code.
-- Les `REMOTE_ADDRESSES` et `CHANNEL_IDS` de `config.h` ne doivent pas
-  changer : cela désynchroniserait les volets déjà appairés des
-  utilisateurs (rolling codes, NVS namespace `somfy`).
-- CAO : committer la source (`.f3d`) **et** l'export `.step`, plus les
-  STL regénérés — voir [hardware/README.md](hardware/README.md).
+- No hardcoded credentials: WiFi and MQTT go through the captive portal
+  and NVS (namespace `netcfg`), never through the code.
+- Channel `address`/`id` values are fixed at creation (managed by
+  `Channels.cpp`); never change them after pairing — that would
+  desynchronise already-paired shutters (rolling codes, NVS namespace
+  `somfy`).
+- The web UI is bilingual (FR/EN, `UiText` struct in `WebUi.cpp`): add
+  every new user-facing string to **both** languages, and never reference
+  repository files in the UI (end users only have the device).
+- CAD: commit the source (`.f3d`) **and** the `.step` export, plus
+  regenerated STLs — see [hardware/README.md](hardware/README.md).
