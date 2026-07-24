@@ -76,16 +76,18 @@ void updateLed() {
     renderLed(ledFlashR, ledFlashG, ledFlashB);
     return;
   }
+  // Intensités volontairement faibles (WS2812 très lumineuse) : ~2 à
+  // 10 sur 255, largement suffisant en intérieur.
   if (!radioOk) {
-    renderLed(24, 0, 0);  // rouge fixe : radio muette
+    renderLed(6, 0, 0);  // rouge fixe : radio muette
   } else if (haMqttIsPortalActive()) {
     const bool on = (now / 400) % 2;  // bleu clignotant : configuration
-    renderLed(0, 0, on ? 32 : 0);
+    renderLed(0, 0, on ? 8 : 0);
   } else if (!haMqttWifiConnected()) {
     const bool on = (now / 700) % 2;  // orange clignotant : pas de WiFi
-    renderLed(on ? 26 : 0, on ? 9 : 0, 0);
+    renderLed(on ? 7 : 0, on ? 2 : 0, 0);
   } else {
-    renderLed(0, 16, 0);  // vert fixe : pret
+    renderLed(0, 4, 0);  // vert fixe : pret
   }
 }
 
@@ -218,9 +220,9 @@ void transmit(size_t index, Command command) {
 
   // Flash distinctif : violet pour un appairage (PROG), bleu sinon.
   if (command == Command::Prog) {
-    ledFlash(32, 0, 32, 600);
+    ledFlash(8, 0, 8, 600);
   } else {
-    ledFlash(0, 0, 40, 250);
+    ledFlash(0, 0, 10, 250);
   }
   updateLed();
 
