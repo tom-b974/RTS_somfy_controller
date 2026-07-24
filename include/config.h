@@ -96,7 +96,7 @@ constexpr int8_t PIN_RGB_LED = 38;
 // rolling codes). Commande `netreset` pour tout effacer.
 // ============================================================
 
-constexpr const char *FIRMWARE_VERSION = "0.9.0";
+constexpr const char *FIRMWARE_VERSION = "0.8.0";
 
 // Nom du réseau WiFi temporaire du portail de configuration
 constexpr const char *CONFIG_AP_SSID = "RTS-Somfy-Config";
@@ -106,13 +106,6 @@ constexpr const char *CONFIG_AP_SSID = "RTS-Somfy-Config";
 // par la box (plus besoin de connaître l'IP). En cas de plusieurs
 // appareils sur le même réseau, donnez-leur des noms différents.
 constexpr const char *DEVICE_HOSTNAME = "rts-somfy";
-
-// Mot de passe des mises à jour OTA (reprogrammation par WiFi, voir
-// docs/REMOTE_ACCESS.md). CHANGEZ-LE avant publication : cette valeur
-// par défaut est publique (dépôt GitHub). Vide ("") = OTA sans mot de
-// passe. L'OTA n'est de toute façon joignable que depuis le réseau
-// local (ou via VPN) — jamais exposé sur Internet.
-constexpr const char *OTA_PASSWORD = "somfy-ota";
 
 constexpr const char *MQTT_CLIENT_ID = "somfy-rts-controller";
 // Préfixe des topics de commande/disponibilité (ex. somfy_rts/volet1/set)

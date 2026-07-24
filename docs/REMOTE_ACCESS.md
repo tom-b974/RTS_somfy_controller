@@ -1,98 +1,77 @@
-# Remote access (working on the project from outside home)
+# Remote access to Home Assistant (working on it from outside home)
 
-Goal: from anywhere (office, on the go), reach the devices that stay at
-home — Home Assistant, the ESP32's web interface, an SSH shell — and even
-**reflash the firmware over the air**.
+Goal: manage your Home Assistant / Raspberry Pi from anywhere (office, on
+the go) while the Pi and the RTS controller stay at home — tweak settings,
+dashboards, automations, add-ons.
 
-The web interface has no authentication, so it must **never** be exposed
-directly on the Internet (no port forwarding). The clean way is a **VPN**
-that makes your remote laptop/phone part of the home network. Then
-`http://rts-somfy.local/`, `http://<pi-ip>:8123`, SSH and OTA all work
-exactly as if you were home.
+Good news: on Home Assistant OS you administer **almost everything through
+the HA web UI** (dashboards, automations, add-ons, and even a full VS Code
+and a terminal as add-ons). So "working on the Pi remotely" mostly comes
+down to **reaching the HA web UI from outside**. Two ways.
 
-## Recommended: Tailscale on the Raspberry Pi (subnet router)
+## Option A — Home Assistant Cloud (Nabu Casa)
 
-The always-on Raspberry Pi is the ideal VPN gateway. Because the ESP32
-can't run a VPN client itself, we make the Pi advertise the **whole home
-subnet** so every device on the LAN becomes reachable.
+The official remote-access service (~€6.50/month). Zero network setup: it
+gives you a secure external URL and makes the Companion app work
+everywhere, and it funds HA development.
 
-1. In Home Assistant: **Settings → Add-ons → Add-on store**, search
-   **Tailscale**, install it, start it.
-2. Open the add-on logs, follow the login link to connect it to your (free)
-   Tailscale account.
-3. In the add-on **Configuration**, advertise your home subnet, e.g.:
+1. **Settings → Home Assistant Cloud** → sign up / log in.
+2. Enable "Remote control". Done — the mobile app now works from anywhere.
 
-   ```yaml
-   # find your subnet with the router (often 192.168.1.0/24)
-   advertise_routes:
-     - 192.168.1.0/24
-   ```
+Simplest option, nothing to configure on your router.
 
-   Restart the add-on. In the [Tailscale admin console](https://login.tailscale.com/admin/machines),
-   approve the advertised route for that machine (⋯ → Edit route settings).
-4. Install the **Tailscale app** on your office laptop/phone (same
-   account), and enable "Use subnet routes" if asked.
+## Option B — Tailscale (free VPN)
 
-From the office you can now reach:
+A private VPN: your remote laptop/phone joins a private network with the
+Pi. Nothing is exposed to the Internet.
 
-- Home Assistant: `http://<pi-ip>:8123` (or the Companion app);
-- ESP32 web UI: `http://rts-somfy.local/` (or its IP — mDNS may need the
-  IP over some VPNs);
-- SSH to the Pi (see below);
-- OTA firmware flashing (see below).
+1. **Settings → Add-ons → Add-on store**, search **Tailscale**, install,
+   start.
+2. Open the add-on logs, follow the login link to link your free Tailscale
+   account.
+3. Install the **Tailscale app** on your office laptop/phone (same
+   account).
+4. From the office, reach Home Assistant at `http://<pi-tailscale-ip>:8123`
+   (the Tailscale IP is shown in the admin console / the app).
 
-## Alternative: your Internet router's VPN
+> To also reach the ESP32's own web page (`rts-somfy.local`) from outside,
+> configure the Tailscale add-on as a **subnet router** advertising your
+> home LAN (e.g. `advertise_routes: [192.168.1.0/24]`, then approve the
+> route in the Tailscale admin console). Otherwise the VPN only reaches
+> the Pi itself — which is enough to administer Home Assistant.
 
-Many ISP routers include a **WireGuard/OpenVPN** server. Enabling it and
-installing the matching app on your laptop gives the same result (the whole
-LAN becomes reachable) with no extra device. Consult your router's manual.
+## Administering everything from the browser
 
-## SSH access to the Pi (optional)
+Once you can reach the HA web UI remotely (Option A or B), install these
+add-ons (Add-on store) — each opens **inside the HA interface**, no SSH
+needed:
 
-On Home Assistant OS, add the **Advanced SSH & Web Terminal** community
-add-on (Add-on store), set a password or authorized key in its config,
-start it. Then from the office (over the VPN):
+- **File editor** — quick edits to `configuration.yaml` and friends.
+- **Studio Code Server** — a full VS Code in the browser, with the HA
+  config folder open.
+- **Advanced SSH & Web Terminal** — a shell/terminal, in the browser or
+  over SSH.
 
-```sh
-ssh root@<pi-ip> -p 22222   # port depends on the add-on config
-```
+So from the office you get dashboards, automations, add-on management,
+YAML editing and a terminal — all in the browser.
 
-## Over-the-air firmware flashing (OTA)
+## Direct SSH to the Pi (optional)
 
-The firmware exposes an OTA update service, so you can push new firmware
-without the USB cable — as long as you are on the LAN (directly or via the
-VPN above).
+If you prefer a real SSH session (over the VPN):
 
 ```sh
-# from your project folder, over Wi-Fi instead of USB:
-pio run -e ota -t upload
+ssh root@<pi-ip> -p 22222   # port and login depend on the SSH add-on config
 ```
 
-The `ota` environment (in `platformio.ini`) targets `rts-somfy.local` and
-authenticates with the OTA password. Make sure:
+## Note on the ESP32 firmware
 
-- `upload_flags = --auth=...` in `platformio.ini` matches `OTA_PASSWORD`
-  in `include/config.h` (**change both** from the public default before
-  publishing);
-- if `rts-somfy.local` doesn't resolve over your VPN, replace
-  `upload_port` with the device's IP.
-
-Serial monitoring stays USB-only, but for logs over the network you can
-watch MQTT or simply rely on the web UI. First flash of the OTA-capable
-firmware still has to be done once over USB.
-
-### Workflow from the office
-
-1. Edit the code on your laptop (the git repo is self-contained; clone it
-   anywhere).
-2. `pio run` to build, `pio run -e ota -t upload` to flash the device at
-   home over the VPN.
-3. Check the result on `http://rts-somfy.local/` or in Home Assistant.
+Firmware updates to the ESP32 are done **over USB, at home** (no OTA). This
+remote access is only about Home Assistant / the Raspberry Pi. Day-to-day
+shutter control from outside goes through the Home Assistant app (Option A
+or B) — no need to reach the ESP32's own web page.
 
 ## Security notes
 
-- Never port-forward the ESP32 or Home Assistant directly; always go
-  through the VPN.
-- Change `OTA_PASSWORD` (and the matching `--auth` flag) from the public
-  default.
-- Tailscale traffic is end-to-end encrypted; nothing is exposed publicly.
+- Never port-forward Home Assistant or the ESP32 directly on your router;
+  use Nabu Casa or the VPN.
+- Nabu Casa and Tailscale traffic are encrypted end to end.
