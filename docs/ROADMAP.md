@@ -42,5 +42,6 @@ Home Assistant runs on a **Raspberry Pi**. The ESP32-S3 connects
       its IP
 - [x] Rich status LED (radio, WiFi, config mode, command/pairing events)
       with a legend in the web user guide
-- [ ] OTA (firmware update over WiFi)
+- [x] OTA firmware updates over WiFi (`pio run -e ota -t upload`) — enables
+      remote development, see [REMOTE_ACCESS.md](REMOTE_ACCESS.md)
 - [ ] CI: formatting check (clang-format) on top of the build

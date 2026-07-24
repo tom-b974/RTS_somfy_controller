@@ -142,6 +142,8 @@ via **MQTT discovery**: a "Somfy RTS Controller" device appears with one
   access): [docs/RASPBERRY.md](docs/RASPBERRY.md)
 - Integration, MQTT topics, "vacation mode" automations:
   [docs/HOME_ASSISTANT.md](docs/HOME_ASSISTANT.md)
+- Access and reflash (OTA) the devices from outside home over a VPN:
+  [docs/REMOTE_ACCESS.md](docs/REMOTE_ACCESS.md)
 
 > ⚠️ Somfy RTS is **one-way**: the motor never reports its position.
 > Entities operate in "optimistic" mode.
