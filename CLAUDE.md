@@ -30,8 +30,9 @@ build/upload commands unless asked.
   discovery.
 - `src/HaMqtt.cpp` + `include/HaMqtt.h` — network: WiFi via **captive
   portal** (WiFiManager, AP `RTS-Somfy-Config`, non-blocking, auto-reopens
-  after 2 min without WiFi), MQTT + Home Assistant discovery (one cover
-  per channel, LWT). WiFi+MQTT config persisted in NVS (namespace
+  after 2 min without WiFi), **mDNS** hostname (`rts-somfy.local`, restarted
+  on every reconnect) so the device is reachable without knowing its IP,
+  MQTT + Home Assistant discovery (one cover per channel, LWT). WiFi+MQTT config persisted in NVS (namespace
   `netcfg`, separate from rolling codes) — no credentials in code, no
   secrets file. MQTT optional (empty broker), HA discovery optional
   (`HA_DISCOVERY_ENABLED`).

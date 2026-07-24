@@ -25,8 +25,8 @@ Everything happens **from your phone**, no code and no cable:
   opens (otherwise `http://192.168.4.1/`): pick your WiFi and fill in the
   MQTT broker (Raspberry IP, port 1883, username/password).
 - **WiFi already configured** (broker added later): simply open
-  **`http://<esp32-ip>/config`** and fill in the MQTT fields — applied
-  immediately, no reboot.
+  **`http://rts-somfy.local/config`** and fill in the MQTT fields —
+  applied immediately, no reboot.
 
 Then check the serial monitor (optional):
 

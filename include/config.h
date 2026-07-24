@@ -92,10 +92,16 @@ constexpr int8_t PIN_RGB_LED = 38;
 // rolling codes). Commande `netreset` pour tout effacer.
 // ============================================================
 
-constexpr const char *FIRMWARE_VERSION = "0.7.0";
+constexpr const char *FIRMWARE_VERSION = "0.7.1";
 
 // Nom du réseau WiFi temporaire du portail de configuration
 constexpr const char *CONFIG_AP_SSID = "RTS-Somfy-Config";
+
+// Nom d'hôte mDNS : l'appareil est toujours joignable à
+// http://<DEVICE_HOSTNAME>.local/ quelle que soit l'IP attribuée
+// par la box (plus besoin de connaître l'IP). En cas de plusieurs
+// appareils sur le même réseau, donnez-leur des noms différents.
+constexpr const char *DEVICE_HOSTNAME = "rts-somfy";
 
 constexpr const char *MQTT_CLIENT_ID = "somfy-rts-controller";
 // Préfixe des topics de commande/disponibilité (ex. somfy_rts/volet1/set)

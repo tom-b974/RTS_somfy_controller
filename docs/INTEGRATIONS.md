@@ -23,8 +23,9 @@ baud, commands `1u`/`1d`/`1s`/`1p` (channel key + action), `check`,
 ## 2. Embedded web interface
 
 Once WiFi is configured (captive portal), the ESP32 serves a control page
-on port 80: open **`http://<esp32-ip>/`** (the IP is printed at boot:
-`[Web] Interface disponible sur http://...`).
+on port 80. Open **`http://rts-somfy.local/`** — the mDNS hostname makes
+the device reachable without knowing its IP (the IP is also printed at
+boot and by the `status` command).
 
 ▲ ■ ▼ + "prog" (pairing) buttons for every channel — from any browser on
 the local network (phones included; add the page to your home screen for

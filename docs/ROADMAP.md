@@ -38,5 +38,7 @@ Home Assistant runs on a **Raspberry Pi**. The ESP32-S3 connects
       sync — config.h only provides first-boot channels)
 - [x] Bilingual web interface FR/EN (persisted choice, built-in user
       guide)
+- [x] mDNS hostname (`rts-somfy.local`): reach the device without knowing
+      its IP
 - [ ] OTA (firmware update over WiFi)
 - [ ] CI: formatting check (clang-format) on top of the build

@@ -1,5 +1,6 @@
 #include "HaMqtt.h"
 
+#include <ESPmDNS.h>
 #include <Preferences.h>
 #include <PubSubClient.h>
 #include <WiFi.h>
@@ -25,6 +26,13 @@ String mqttHost;
 uint16_t mqttPort = 1883;
 String mqttUser;
 String mqttPassword;
+
+// Texte d'aide affiché en tête du portail : rappelle l'adresse .local
+// à ouvrir une fois le WiFi enregistré (l'IP n'a plus besoin d'être connue).
+WiFiManagerParameter portalInfo(
+    "<p style='padding:8px;background:#eef;border-radius:6px'>"
+    "Apres enregistrement, l'appareil rejoint votre WiFi. Rouvrez alors "
+    "votre navigateur sur <b>http://rts-somfy.local/</b></p>");
 
 // Champs affichés dans le portail captif, en plus du choix du WiFi
 WiFiManagerParameter paramMqttHost(
@@ -219,6 +227,21 @@ void printPortalHint() {
                    " WiFi et MQTT."));
 }
 
+// Démarre (ou redémarre) l'annonce mDNS : l'appareil devient joignable
+// à http://<hostname>.local/ sans connaître son IP. À rappeler après
+// chaque (re)connexion WiFi.
+void startMdns() {
+  MDNS.end();
+  if (MDNS.begin(DEVICE_HOSTNAME)) {
+    MDNS.addService("http", "tcp", 80);
+    Serial.print(F("[mDNS] Accessible sur http://"));
+    Serial.print(DEVICE_HOSTNAME);
+    Serial.print(F(".local/ (IP "));
+    Serial.print(WiFi.localIP());
+    Serial.println(F(")"));
+  }
+}
+
 }  // namespace
 
 void haMqttSetup(ShutterCommandHandler handler) {
@@ -226,6 +249,7 @@ void haMqttSetup(ShutterCommandHandler handler) {
   loadNetworkConfig();
 
   WiFi.mode(WIFI_STA);
+  WiFi.setHostname(DEVICE_HOSTNAME);  // nom affiche dans la box + base mDNS
 
   // Portail non bloquant : la CLI série et la radio restent utilisables
   // pendant que le portail attend une configuration.
@@ -233,6 +257,7 @@ void haMqttSetup(ShutterCommandHandler handler) {
   wifiManager.setConnectTimeout(10);        // essai WiFi max au boot (s)
   wifiManager.setConfigPortalTimeout(300);  // fermeture auto du portail (s)
   wifiManager.setTitle("RTS Somfy Controller");
+  wifiManager.addParameter(&portalInfo);
   wifiManager.addParameter(&paramMqttHost);
   wifiManager.addParameter(&paramMqttPort);
   wifiManager.addParameter(&paramMqttUser);
@@ -257,6 +282,7 @@ void haMqttSetup(ShutterCommandHandler handler) {
     Serial.print(WiFi.SSID());
     Serial.print(F(", IP "));
     Serial.println(WiFi.localIP());
+    startMdns();
     wifiWasConnected = true;
   } else {
     Serial.println(F("[WiFi] Aucun reseau configure ou joignable :"
@@ -275,6 +301,7 @@ void haMqttLoop() {
     Serial.print(WiFi.SSID());
     Serial.print(F(", IP "));
     Serial.println(WiFi.localIP());
+    startMdns();  // (re)démarre l'annonce mDNS après (re)connexion
   } else if (!wifiConnected && wifiWasConnected) {
     Serial.println(F("[WiFi] Connexion perdue, reconnexion auto..."));
     wifiDownSince = millis();
@@ -333,6 +360,11 @@ void haMqttPrintStatus() {
     Serial.print(F(", RSSI "));
     Serial.print(WiFi.RSSI());
     Serial.println(F(" dBm"));
+    Serial.print(F("Web   : http://"));
+    Serial.print(DEVICE_HOSTNAME);
+    Serial.print(F(".local/  ou  http://"));
+    Serial.print(WiFi.localIP());
+    Serial.println(F("/"));
   } else {
     Serial.println(F("WiFi  : non connecte ('config' pour ouvrir le"
                      " portail de configuration)"));

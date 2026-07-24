@@ -76,12 +76,20 @@ On first boot the ESP32 starts the **`RTS-Somfy-Config`** WiFi network:
 2. Pick your WiFi, enter its password, and optionally fill in the MQTT
    broker (Raspberry Pi IP, username, password — leave empty to skip MQTT).
 3. Confirm: the ESP32 stores everything and connects.
+4. Reopen your browser at **`http://rts-somfy.local/`** — the device is
+   always reachable there, no need to know the IP the router assigned.
 
 Afterwards, everything is managed **without cable or recompiling**:
 
-- MQTT broker changes → page **`http://<esp32-ip>/config`**;
+- Day-to-day access: **`http://rts-somfy.local/`** (mDNS hostname);
+- MQTT broker changes → page **`http://rts-somfy.local/config`**;
 - WiFi gone (new router…) → the portal reopens automatically after ~2 min;
   a "Change WiFi network" button on `/config` forces it.
+
+> `*.local` (mDNS) works out of the box on iOS/macOS, Windows 10+ and
+> recent Android. If your device can't resolve it, use the IP shown by the
+> `status` serial command or found in your router — or set a DHCP
+> reservation once.
 
 The serial monitor stays available as a fallback: `config` (portal),
 `netreset` (wipe network config — shutter pairings are kept).
@@ -141,8 +149,8 @@ via **MQTT discovery**: a "Somfy RTS Controller" device appears with one
 HA is optional — four independent control paths
 ([docs/INTEGRATIONS.md](docs/INTEGRATIONS.md)):
 
-- **Embedded web interface**: `http://<esp32-ip>/` — ▲ ■ ▼ buttons in the
-  browser, zero hub;
+- **Embedded web interface**: `http://rts-somfy.local/` — ▲ ■ ▼ buttons
+  in the browser, zero hub;
 - **HTTP API**: `POST /api/cmd?ch=volet1&a=up`, `GET /api/status` —
   scripts, Node-RED, Jeedom…;
 - **Generic MQTT**: `somfy_rts/<channel>/set` topics with any broker
