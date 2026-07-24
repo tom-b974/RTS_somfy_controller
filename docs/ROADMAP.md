@@ -40,5 +40,7 @@ Home Assistant runs on a **Raspberry Pi**. The ESP32-S3 connects
       guide)
 - [x] mDNS hostname (`rts-somfy.local`): reach the device without knowing
       its IP
+- [x] Rich status LED (radio, WiFi, config mode, command/pairing events)
+      with a legend in the web user guide
 - [ ] OTA (firmware update over WiFi)
 - [ ] CI: formatting check (clang-format) on top of the build

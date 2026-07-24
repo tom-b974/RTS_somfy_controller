@@ -69,9 +69,13 @@ constexpr const char *NVS_NAMESPACE = "somfy";
 
 // ============================================================
 // LED RGB embarquée (WS2812) — indicateur d'état
-//   vert  = CC1101 détecté (SPI OK)
-//   rouge = CC1101 muet (SPI déconnecté)
-//   flash bleu = trame RTS envoyée
+//   vert fixe         = prêt (radio + WiFi OK)
+//   orange clignotant = WiFi non connecté
+//   bleu clignotant   = portail de configuration ouvert
+//   rouge fixe        = problème radio (CC1101)
+//   flash bleu        = commande envoyée
+//   flash violet      = appairage (PROG) envoyé
+// (voir le code couleur détaillé dans src/main.cpp)
 // GPIO48 sur les premières révisions de l'ESP32-S3-DevKitC-1,
 // GPIO38 sur les révisions récentes et la plupart des clones.
 // Si la LED reste sur sa couleur aléatoire de boot, essayez 38.
@@ -92,7 +96,7 @@ constexpr int8_t PIN_RGB_LED = 38;
 // rolling codes). Commande `netreset` pour tout effacer.
 // ============================================================
 
-constexpr const char *FIRMWARE_VERSION = "0.7.1";
+constexpr const char *FIRMWARE_VERSION = "0.8.0";
 
 // Nom du réseau WiFi temporaire du portail de configuration
 constexpr const char *CONFIG_AP_SSID = "RTS-Somfy-Config";

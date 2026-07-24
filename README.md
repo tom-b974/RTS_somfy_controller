@@ -29,7 +29,9 @@ see them as genuine Somfy remotes.
   (HA discovery can be disabled)
 - 🔧 **Serial CLI** for testing, pairing and diagnostics
   (`status`, continuous SPI monitoring, visible rolling codes)
-- 💡 **Status LED**: green = radio OK, red = SPI problem, blue flash = frame sent
+- 💡 **Status LED**: green = ready, blinking orange = no WiFi, blinking
+  blue = configuration mode, red = radio fault, blue flash = command
+  sent, purple flash = pairing (legend built into the web guide)
 - 📲 **No recompiling to configure**: WiFi and MQTT are set from your phone
   through a **captive portal** (no credentials in the code) — new router?
   The portal reappears by itself

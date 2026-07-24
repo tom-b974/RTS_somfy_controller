@@ -34,6 +34,8 @@ void haMqttPrintStatus();
 void haMqttStartConfigPortal();
 // Portail de configuration actuellement ouvert ?
 bool haMqttIsPortalActive();
+// WiFi station actuellement connecté ?
+bool haMqttWifiConnected();
 // Efface WiFi + MQTT (PAS les rolling codes) puis redémarre (`netreset`)
 void haMqttResetNetwork();
 

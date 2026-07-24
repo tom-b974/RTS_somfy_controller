@@ -34,6 +34,8 @@ struct UiText {
   const char *noticeManage;
   const char *noticeHaH;
   const char *noticeHa;
+  const char *noticeLedH;
+  const char *noticeLed;
   const char *stateLink;
   const char *backBtn;
   const char *channelsH;
@@ -85,6 +87,18 @@ const UiText TEXT_FR = {
     /*noticeHa*/ "Renseignez le broker MQTT dans &#9881;"
                  " R&eacute;glages : les volets apparaissent"
                  " automatiquement.",
+    /*noticeLedH*/ "Voyant lumineux",
+    /*noticeLed*/ "&#128994; Vert fixe : pr&ecirc;t (radio et WiFi"
+                  " connect&eacute;s)<br>"
+                  "&#128992; Orange clignotant : WiFi non"
+                  " connect&eacute;<br>"
+                  "&#128309; Bleu clignotant : mode configuration"
+                  " (r&eacute;seau RTS-Somfy-Config ouvert)<br>"
+                  "&#128308; Rouge fixe : probl&egrave;me radio (module"
+                  " CC1101, v&eacute;rifier le c&acirc;blage)<br>"
+                  "&#128309; Flash bleu : commande envoy&eacute;e<br>"
+                  "&#128995; Flash violet : appairage (PROG)"
+                  " envoy&eacute;",
     /*stateLink*/ "&eacute;tat",
     /*backBtn*/ "&larr; Volets",
     /*channelsH*/ "Canaux",
@@ -150,6 +164,16 @@ const UiText TEXT_EN = {
     /*noticeHaH*/ "Home Assistant",
     /*noticeHa*/ "Set the MQTT broker in &#9881; Settings: the shutters"
                  " appear automatically.",
+    /*noticeLedH*/ "Status light",
+    /*noticeLed*/ "&#128994; Solid green: ready (radio and WiFi"
+                  " connected)<br>"
+                  "&#128992; Blinking orange: WiFi not connected<br>"
+                  "&#128309; Blinking blue: configuration mode"
+                  " (RTS-Somfy-Config network open)<br>"
+                  "&#128308; Solid red: radio problem (CC1101 module,"
+                  " check the wiring)<br>"
+                  "&#128309; Blue flash: command sent<br>"
+                  "&#128995; Purple flash: pairing (PROG) sent",
     /*stateLink*/ "status",
     /*backBtn*/ "&larr; Shutters",
     /*channelsH*/ "Channels",
@@ -305,6 +329,10 @@ String buildPage() {
   page += T->noticeHaH;
   page += F("</b>");
   page += T->noticeHa;
+  page += F("<b>");
+  page += T->noticeLedH;
+  page += F("</b>");
+  page += T->noticeLed;
   page += F("</details><footer>RTS Somfy Controller ");
   page += FIRMWARE_VERSION;
   page += F(" &middot; <a href=/api/status>");

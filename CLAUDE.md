@@ -22,7 +22,9 @@ build/upload commands unless asked.
 
 - `src/main.cpp` — serial CLI (`<key><action>` per channel, `check`,
   `status`, `config`, `netreset`, `help`) and orchestration; rebuilds the
-  SomfyRemote instances whenever the channel list changes.
+  SomfyRemote instances whenever the channel list changes. Non-blocking
+  status-LED state machine (`updateLed`, priority base states + transient
+  `ledFlash` events) — legend mirrored in the web guide (`UiText`).
 - `src/Channels.cpp` + `include/Channels.h` — channel list in NVS
   (namespace `chancfg`), managed from the web page `/config` (add, rename,
   delete). Auto-generated addresses (MAC + never-reused slot). The

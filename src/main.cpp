@@ -25,28 +25,67 @@ namespace {
 
 CC1101 radio(PIN_CC1101_CSN);
 
-// LED RGB (WS2812) : vert = radio OK, rouge = radio muette, flash bleu
-// à chaque trame émise. Sans pilotage, elle s'allume avec une couleur
-// aléatoire au boot (parasites sur sa ligne de données pendant le boot).
-// Broche configurable dans config.h (GPIO48 ou 38 selon la révision).
 bool radioOk = false;
-
-void setStatusLed(uint8_t r, uint8_t g, uint8_t b) {
-  if (PIN_RGB_LED >= 0) {
-    neopixelWrite(static_cast<uint8_t>(PIN_RGB_LED), r, g, b);
-  }
-}
 
 bool radioStatusForWeb() {
   return radioOk;
 }
 
-// Ré-affiche l'état courant de la radio (après un flash d'activité)
-void showRadioStatusLed() {
-  if (radioOk) {
-    setStatusLed(0, 16, 0);  // vert : SPI OK
+// ============================================================
+// LED RGB d'état (WS2812) — voir la légende dans la notice web.
+//   Etats permanents (par priorité) :
+//     rouge fixe          = probleme radio (CC1101)
+//     bleu clignotant     = portail de configuration ouvert
+//     orange clignotant   = WiFi non connecte
+//     vert fixe           = pret (radio + WiFi OK)
+//   Evenements (flash bref, prioritaire) :
+//     flash bleu   = commande envoyee
+//     flash violet = appairage (PROG) envoye
+// Sans pilotage, la LED s'allume en couleur aleatoire au boot
+// (parasites sur sa ligne de donnees). Broche dans config.h.
+// ============================================================
+
+uint8_t lastLedR = 255, lastLedG = 255, lastLedB = 255;  // force 1er rendu
+unsigned long ledFlashUntil = 0;
+uint8_t ledFlashR = 0, ledFlashG = 0, ledFlashB = 0;
+
+void renderLed(uint8_t r, uint8_t g, uint8_t b) {
+  if (r == lastLedR && g == lastLedG && b == lastLedB) {
+    return;  // n'écrit que sur changement (pas de scintillement)
+  }
+  lastLedR = r;
+  lastLedG = g;
+  lastLedB = b;
+  if (PIN_RGB_LED >= 0) {
+    neopixelWrite(static_cast<uint8_t>(PIN_RGB_LED), r, g, b);
+  }
+}
+
+// Déclenche un flash coloré non bloquant, prioritaire sur l'état de base.
+void ledFlash(uint8_t r, uint8_t g, uint8_t b, unsigned long durationMs) {
+  ledFlashR = r;
+  ledFlashG = g;
+  ledFlashB = b;
+  ledFlashUntil = millis() + durationMs;
+}
+
+// Rafraîchit la LED selon l'état courant (appelée en continu dans loop).
+void updateLed() {
+  const unsigned long now = millis();
+  if (now < ledFlashUntil) {
+    renderLed(ledFlashR, ledFlashG, ledFlashB);
+    return;
+  }
+  if (!radioOk) {
+    renderLed(24, 0, 0);  // rouge fixe : radio muette
+  } else if (haMqttIsPortalActive()) {
+    const bool on = (now / 400) % 2;  // bleu clignotant : configuration
+    renderLed(0, 0, on ? 32 : 0);
+  } else if (!haMqttWifiConnected()) {
+    const bool on = (now / 700) % 2;  // orange clignotant : pas de WiFi
+    renderLed(on ? 26 : 0, on ? 9 : 0, 0);
   } else {
-    setStatusLed(24, 0, 0);  // rouge : CC1101 muet
+    renderLed(0, 16, 0);  // vert fixe : pret
   }
 }
 
@@ -155,7 +194,7 @@ bool checkRadio() {
     Serial.println(F("[ERREUR] CC1101 introuvable ! Verifiez le cablage SPI"
                      " (SCK/MISO/MOSI/CSN) et l'alimentation 3,3 V."));
   }
-  showRadioStatusLed();
+  updateLed();
   return radioOk;
 }
 
@@ -163,7 +202,6 @@ void transmit(size_t index, Command command) {
   // Controle SPI juste avant d'emettre : si le CC1101 ne repond plus,
   // la trame ne partirait pas — autant le dire clairement.
   radioOk = radio.isConnected();
-  showRadioStatusLed();
   if (!radioOk) {
     Serial.println(F("[ATTENTION] CC1101 muet au moment de l'envoi : la trame"
                      " ne partira probablement pas ! Verifiez le cablage puis"
@@ -178,6 +216,14 @@ void transmit(size_t index, Command command) {
   Serial.print(F(" | rolling code "));
   Serial.println(peekNextRollingCode(index));
 
+  // Flash distinctif : violet pour un appairage (PROG), bleu sinon.
+  if (command == Command::Prog) {
+    ledFlash(32, 0, 32, 600);
+  } else {
+    ledFlash(0, 0, 40, 250);
+  }
+  updateLed();
+
   digitalWrite(PIN_CC1101_GDO0, LOW);
   radio.setTx();
   remotes[index]->sendCommand(command);
@@ -185,9 +231,6 @@ void transmit(size_t index, Command command) {
   digitalWrite(PIN_CC1101_GDO0, LOW);
 
   Serial.println(F("Trame envoyee."));
-  setStatusLed(0, 0, 32);  // flash bleu : trame partie
-  delay(80);
-  showRadioStatusLed();
 }
 
 void printStatus() {
@@ -277,7 +320,7 @@ void setup() {
   Serial.begin(SERIAL_BAUD);
   delay(500);  // laisse le temps au port série de s'établir
 
-  setStatusLed(0, 0, 0);  // éteint la couleur aléatoire du boot
+  renderLed(0, 0, 0);  // éteint la couleur aléatoire du boot
 
   // Crée l'espace NVS s'il n'existe pas encore, pour que les lectures
   // de peekNextRollingCode ne loguent pas "nvs_open failed: NOT_FOUND".
@@ -314,11 +357,9 @@ void loop() {
     }
   }
 
-  // Surveillance continue de la liaison SPI : la LED suit l'état en
-  // temps reel (vert/rouge) — pratique pour traquer un faux contact
-  // en remuant les fils un par un. Log uniquement aux changements.
-  // Anti-rebond : 3 échecs consécutifs (~1,5 s) avant de déclarer la
-  // radio perdue, un seul succès pour la déclarer de retour.
+  // Surveillance continue de la liaison SPI. Anti-rebond : 3 échecs
+  // consécutifs (~1,5 s) avant de déclarer la radio perdue, un seul
+  // succès pour la déclarer de retour. La LED suit via updateLed().
   if (millis() - lastRadioPoll >= 500) {
     lastRadioPoll = millis();
     if (radio.isConnected()) {
@@ -329,12 +370,12 @@ void loop() {
     const bool okDebounced = (radioMissCount < 3);
     if (okDebounced != radioOk) {
       radioOk = okDebounced;
-      showRadioStatusLed();
       Serial.println(radioOk ? F("[INFO] CC1101 de retour (SPI OK).")
                              : F("[INFO] CC1101 perdu (SPI muet) !"));
     }
   }
 
+  updateLed();  // rafraîchit la LED d'état (clignotements, flashs)
   haMqttLoop();
   webUiLoop();
 }

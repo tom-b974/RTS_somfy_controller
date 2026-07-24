@@ -397,6 +397,10 @@ bool haMqttIsPortalActive() {
   return wifiManager.getConfigPortalActive();
 }
 
+bool haMqttWifiConnected() {
+  return WiFi.status() == WL_CONNECTED;
+}
+
 void haMqttResetNetwork() {
   wifiManager.resetSettings();  // identifiants WiFi
   Preferences prefs;
