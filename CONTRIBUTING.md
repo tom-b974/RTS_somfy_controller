@@ -28,5 +28,3 @@ serial monitor logs (115200 baud) and the steps to reproduce.
 - The web UI is bilingual (FR/EN, `UiText` struct in `WebUi.cpp`): add
   every new user-facing string to **both** languages, and never reference
   repository files in the UI (end users only have the device).
-- CAD: commit the source (`.f3d`) **and** the `.step` export, plus
-  regenerated STLs — see [hardware/README.md](hardware/README.md).

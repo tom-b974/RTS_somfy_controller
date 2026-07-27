@@ -4,11 +4,10 @@ The ESP32 connects over WiFi to Home Assistant's MQTT broker and publishes
 its configuration via **MQTT discovery**: shutters appear automatically,
 nothing to write in `configuration.yaml`.
 
-## Prerequisites (Raspberry Pi side)
+## Prerequisites (Home Assistant side)
 
-Full Pi setup (Home Assistant OS, Mosquitto add-on, MQTT user):
-see **[RASPBERRY.md](RASPBERRY.md)**.
-
+Set up Home Assistant, the Mosquitto broker add-on and an MQTT user by
+following the [official Home Assistant documentation](https://www.home-assistant.io/).
 In short, you need:
 
 1. Home Assistant up and running;

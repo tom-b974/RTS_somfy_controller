@@ -108,7 +108,7 @@ constexpr unsigned long CONFIG_BUTTON_HOLD_MS = 3000;
 // rolling codes). Commande `netreset` pour tout effacer.
 // ============================================================
 
-constexpr const char *FIRMWARE_VERSION = "0.8.2";
+constexpr const char *FIRMWARE_VERSION = "0.9.0";
 
 // Nom du réseau WiFi temporaire du portail de configuration
 constexpr const char *CONFIG_AP_SSID = "RTS-Somfy-Config";
@@ -118,6 +118,12 @@ constexpr const char *CONFIG_AP_SSID = "RTS-Somfy-Config";
 // par la box (plus besoin de connaître l'IP). En cas de plusieurs
 // appareils sur le même réseau, donnez-leur des noms différents.
 constexpr const char *DEVICE_HOSTNAME = "rts-somfy";
+
+// Mise à jour du firmware par WiFi (OTA), utilisable depuis le même
+// réseau local : `pio run -e ota -t upload` (voir README). CHANGEZ ce
+// mot de passe avant publication (valeur par défaut publique). Vide
+// ("") = OTA sans mot de passe. Jamais exposé sur Internet.
+constexpr const char *OTA_PASSWORD = "somfy-ota";
 
 constexpr const char *MQTT_CLIENT_ID = "somfy-rts-controller";
 // Préfixe des topics de commande/disponibilité (ex. somfy_rts/volet1/set)

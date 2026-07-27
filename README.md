@@ -70,6 +70,13 @@ pio device monitor      # serial monitor, 115200 baud
 On boot the firmware checks the CC1101 link:
 `[OK] CC1101 detecte (VERSION = 0x14)`.
 
+Once an OTA-capable firmware has been flashed once over USB, later builds
+can be pushed **over Wi-Fi from the same LAN**:
+
+```sh
+pio run -e ota -t upload   # targets rts-somfy.local (see platformio.ini)
+```
+
 ### WiFi + MQTT setup (no code editing)
 
 On first boot the ESP32 starts the **`RTS-Somfy-Config`** WiFi network:
@@ -124,7 +131,7 @@ Full procedure, rolling codes and troubleshooting:
 ## 🧩 Adapting to your home
 
 **Everything happens in the web interface**, like a commercial product: the
-**`http://<esp32-ip>/config`** page lets you **add**, **rename** and
+**`http://rts-somfy.local/config`** page lets you **add**, **rename** and
 **delete** channels (shutters, group remotes) — the list lives in the
 ESP32's flash, radio addresses are auto-generated (unique per device), and
 the CLI, web page, API and Home Assistant update instantly.
@@ -143,12 +150,8 @@ The ESP32 connects to your Mosquitto broker and publishes its configuration
 via **MQTT discovery**: a "Somfy RTS Controller" device appears with one
 `cover` entity per channel — not a single line of YAML.
 
-- Raspberry Pi setup (Home Assistant OS, Mosquitto, mobile app, remote
-  access): [docs/RASPBERRY.md](docs/RASPBERRY.md)
-- Integration, MQTT topics, "vacation mode" automations:
-  [docs/HOME_ASSISTANT.md](docs/HOME_ASSISTANT.md)
-- Administer Home Assistant / the Pi from outside home (Nabu Casa or VPN):
-  [docs/REMOTE_ACCESS.md](docs/REMOTE_ACCESS.md)
+See [docs/HOME_ASSISTANT.md](docs/HOME_ASSISTANT.md) for the integration
+steps, MQTT topics and "vacation mode" automation examples.
 
 > ⚠️ Somfy RTS is **one-way**: the motor never reports its position.
 > Entities operate in "optimistic" mode.
@@ -166,11 +169,6 @@ HA is optional — four independent control paths
   (`HA_DISCOVERY_ENABLED = false` to silence HA discovery);
 - **Serial CLI**: no network at all.
 
-## 📦 3D-printed enclosure
-
-Enclosure CAD (Fusion 360) in [hardware/](hardware/): `.f3d` + `.step`
-sources, print-ready STLs and print settings.
-
 ## 📁 Project layout
 
 ```
@@ -187,7 +185,6 @@ sources, print-ready STLs and print settings.
 │   ├── HaMqtt.cpp          # WiFiManager, MQTT, HA discovery, LWT
 │   └── WebUi.cpp           # Web UI (bilingual FR/EN) + HTTP API
 ├── docs/                   # Documentation
-├── hardware/               # Enclosure CAD (.f3d/.step/.stl)
 └── platformio.ini
 ```
 
@@ -195,11 +192,6 @@ Notable technical choices: a purpose-built CC1101 driver (~150 lines,
 documented registers — Somfy RTS only needs a fixed OOK configuration in
 async serial mode, the frame being bit-banged on GDO0); RTS protocol via
 [Somfy_Remote_Lib](https://github.com/Legion2/Somfy_Remote_Lib).
-
-## 🗺️ Roadmap
-
-See [docs/ROADMAP.md](docs/ROADMAP.md) — phase 1 (radio chain) validated,
-phase 2 (Home Assistant) being deployed.
 
 ## 🤝 Contributing
 
@@ -227,4 +219,4 @@ CI builds every commit and PR.
 
 ## 📄 License
 
-[MIT](LICENSE) — firmware, documentation and CAD files.
+[MIT](LICENSE).

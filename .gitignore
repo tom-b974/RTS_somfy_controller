@@ -1,10 +1,7 @@
 # PlatformIO
 .pio/
 
-# Legacy credentials mechanism (replaced by the captive portal)
-include/secrets.h
-
-# VSCode (on garde extensions.json si ajouté volontairement)
+# VSCode (keep extensions.json if intentionally added)
 .vscode/*
 !.vscode/extensions.json
 
@@ -12,3 +9,5 @@ include/secrets.h
 .DS_Store
 Thumbs.db
 .vscode
+
+CLAUDE.md

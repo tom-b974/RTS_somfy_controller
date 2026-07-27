@@ -1,5 +1,6 @@
 #include "HaMqtt.h"
 
+#include <ArduinoOTA.h>
 #include <ESPmDNS.h>
 #include <Preferences.h>
 #include <PubSubClient.h>
@@ -228,6 +229,28 @@ void printPortalHint() {
                    " WiFi et MQTT."));
 }
 
+// Active la mise à jour OTA (par WiFi, sur le réseau local). Configuré
+// une seule fois, (re)démarré après chaque (re)connexion WiFi.
+void otaBegin() {
+  static bool configured = false;
+  if (!configured) {
+    ArduinoOTA.setHostname(DEVICE_HOSTNAME);
+    if (strlen(OTA_PASSWORD) > 0) {
+      ArduinoOTA.setPassword(OTA_PASSWORD);
+    }
+    ArduinoOTA.onStart(
+        []() { Serial.println(F("[OTA] Mise a jour du firmware...")); });
+    ArduinoOTA.onEnd(
+        []() { Serial.println(F("[OTA] Terminee, redemarrage.")); });
+    ArduinoOTA.onError([](ota_error_t error) {
+      Serial.print(F("[OTA] Erreur "));
+      Serial.println(error);
+    });
+    configured = true;
+  }
+  ArduinoOTA.begin();
+}
+
 // Démarre (ou redémarre) l'annonce mDNS : l'appareil devient joignable
 // à http://<hostname>.local/ sans connaître son IP. À rappeler après
 // chaque (re)connexion WiFi.
@@ -241,6 +264,7 @@ void startMdns() {
     Serial.print(WiFi.localIP());
     Serial.println(F(")"));
   }
+  otaBegin();  // (re)enregistre le service OTA sur le mDNS fraîchement démarré
 }
 
 }  // namespace
@@ -315,6 +339,9 @@ void haMqttLoop() {
   wifiManager.process();  // fait vivre le portail quand il est actif
 
   const bool wifiConnected = (WiFi.status() == WL_CONNECTED);
+  if (wifiConnected) {
+    ArduinoOTA.handle();  // écoute les mises à jour OTA sur le réseau local
+  }
   if (wifiConnected && !wifiWasConnected) {
     hasSavedWifi = true;
     Serial.print(F("[WiFi] Connecte a "));
