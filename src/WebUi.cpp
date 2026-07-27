@@ -130,7 +130,9 @@ const UiText TEXT_FR = {
     /*wifiHint*/ "L'appareil cr&eacute;e le r&eacute;seau"
                  " <b>RTS-Somfy-Config</b> : connectez-vous-y avec votre"
                  " t&eacute;l&eacute;phone pour choisir le nouveau"
-                 " r&eacute;seau.",
+                 " r&eacute;seau. Astuce : si vous avez chang&eacute; de"
+                 " box et ne pouvez plus atteindre cette page, maintenez"
+                 " le bouton de l'appareil 3 s pour rouvrir ce portail.",
     /*wifiBtn*/ "Changer de r&eacute;seau WiFi",
     /*wifiConfirm*/ "Le WiFi actuel va etre coupe et le reseau"
                     " RTS-Somfy-Config cree. Continuer ?",
@@ -201,7 +203,9 @@ const UiText TEXT_EN = {
     /*saveBtn*/ "Save",
     /*wifiH*/ "WiFi",
     /*wifiHint*/ "The device starts the <b>RTS-Somfy-Config</b> network:"
-                 " join it with your phone to pick the new WiFi.",
+                 " join it with your phone to pick the new WiFi. Tip: if"
+                 " you changed router and can't reach this page anymore,"
+                 " hold the device button for 3 s to reopen this portal.",
     /*wifiBtn*/ "Change WiFi network",
     /*wifiConfirm*/ "Current WiFi will disconnect and the"
                     " RTS-Somfy-Config network will start. Continue?",

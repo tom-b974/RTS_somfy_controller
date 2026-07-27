@@ -85,6 +85,18 @@ constexpr const char *NVS_NAMESPACE = "somfy";
 constexpr int8_t PIN_RGB_LED = 38;
 
 // ============================================================
+// Bouton de configuration
+//
+// Un appui LONG (CONFIG_BUTTON_HOLD_MS) rouvre le portail WiFi
+// (réseau RTS-Somfy-Config) — indispensable pour reconfigurer le
+// WiFi après un changement de box, sans câble ni série. Par défaut
+// le bouton BOOT de la carte (GPIO0). Mettre -1 pour désactiver.
+// ============================================================
+
+constexpr int8_t PIN_CONFIG_BUTTON = 0;  // bouton BOOT (actif à l'état bas)
+constexpr unsigned long CONFIG_BUTTON_HOLD_MS = 3000;
+
+// ============================================================
 // WiFi / MQTT / Home Assistant
 //
 // Aucun identifiant dans le code : WiFi et broker MQTT se
@@ -96,7 +108,7 @@ constexpr int8_t PIN_RGB_LED = 38;
 // rolling codes). Commande `netreset` pour tout effacer.
 // ============================================================
 
-constexpr const char *FIRMWARE_VERSION = "0.8.1";
+constexpr const char *FIRMWARE_VERSION = "0.8.2";
 
 // Nom du réseau WiFi temporaire du portail de configuration
 constexpr const char *CONFIG_AP_SSID = "RTS-Somfy-Config";

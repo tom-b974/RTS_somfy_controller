@@ -88,8 +88,10 @@ Afterwards, everything is managed **without cable or recompiling**:
 - MQTT broker changes → page **`http://rts-somfy.local/config`**;
 - WiFi temporarily gone (router reboot, nightly cut…) → the device
   reconnects on its own when it returns, nothing to do;
-- WiFi changed for good (new router/password) → the "Change WiFi network"
-  button on `/config`, or the `config` serial command, reopens the portal.
+- WiFi changed for good (new router/password) → **hold the device's BOOT
+  button for 3 s** to reopen the config portal (no cable needed), or use
+  the "Change WiFi network" button on `/config` / the `config` serial
+  command.
 
 > `*.local` (mDNS) works out of the box on iOS/macOS, Windows 10+ and
 > recent Android. If your device can't resolve it, use the IP shown by the

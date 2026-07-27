@@ -73,3 +73,11 @@ On boot the firmware reads the CC1101 `VERSION` register:
 The `check` serial command re-runs this test on demand, and the status LED
 tracks the SPI link in real time (green/red) — handy for wiggle-testing
 wires one by one.
+
+## Configuration button
+
+The board's **BOOT** button (GPIO0) doubles as the config button: **hold it
+3 s** during normal operation to reopen the WiFi portal
+(`RTS-Somfy-Config`) — the way to change WiFi after switching your router,
+with no cable. Configurable via `PIN_CONFIG_BUTTON` in `config.h` (set to
+`-1` to disable, or another GPIO if you wire a dedicated button).

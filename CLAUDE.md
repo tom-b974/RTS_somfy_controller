@@ -35,7 +35,9 @@ build/upload commands unless asked.
   saved, WiFi **auto-reconnects forever** (native + a 30 s `WiFi.reconnect()`
   nudge) and NEVER falls back to the portal — so an intentional nightly
   WiFi cut recovers on its own. The portal only opens when no credentials
-  are saved (first setup) or on request (`config` / web button).
+  are saved (first setup) or on request (`config` serial command, `/config`
+  web button, or a 3 s hold on the BOOT button `PIN_CONFIG_BUTTON` — the
+  headless way to change WiFi after a router swap).
   **mDNS** hostname (`rts-somfy.local`, restarted
   on every reconnect) so the device is reachable without knowing its IP,
   MQTT + Home Assistant discovery (one cover per channel, LWT). WiFi+MQTT config persisted in NVS (namespace

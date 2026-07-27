@@ -260,6 +260,31 @@ void printStatus() {
   Serial.println();
 }
 
+// Appui long sur le bouton de configuration -> rouvre le portail WiFi.
+// Seule façon de reconfigurer le WiFi sans câble après un changement de
+// box (l'appareil ne bascule plus jamais en portail tout seul).
+void checkConfigButton() {
+  if (PIN_CONFIG_BUTTON < 0) {
+    return;
+  }
+  static unsigned long pressedSince = 0;
+  static bool handled = false;
+  const bool down = digitalRead(PIN_CONFIG_BUTTON) == LOW;  // actif bas
+  if (!down) {
+    pressedSince = 0;
+    handled = false;
+    return;
+  }
+  if (pressedSince == 0) {
+    pressedSince = millis();
+  } else if (!handled && millis() - pressedSince >= CONFIG_BUTTON_HOLD_MS) {
+    handled = true;
+    Serial.println(F("[Config] Bouton maintenu : ouverture du portail WiFi."));
+    webUiStop();  // le portail a besoin du port 80
+    haMqttStartConfigPortal();
+  }
+}
+
 void handleLine(String line) {
   line.trim();
   line.toLowerCase();
@@ -324,6 +349,10 @@ void setup() {
 
   renderLed(0, 0, 0);  // éteint la couleur aléatoire du boot
 
+  if (PIN_CONFIG_BUTTON >= 0) {
+    pinMode(PIN_CONFIG_BUTTON, INPUT_PULLUP);
+  }
+
   // Crée l'espace NVS s'il n'existe pas encore, pour que les lectures
   // de peekNextRollingCode ne loguent pas "nvs_open failed: NOT_FOUND".
   {
@@ -377,6 +406,7 @@ void loop() {
     }
   }
 
+  checkConfigButton();
   updateLed();  // rafraîchit la LED d'état (clignotements, flashs)
   haMqttLoop();
   webUiLoop();
