@@ -104,7 +104,15 @@ uint8_t radioMissCount = 0;
 void rebuildRemotes() {
   for (size_t i = 0; i < builtRemotes; i++) {
     delete remotes[i];
+    // NVSRollingCodeStorage (lib Somfy) dérive de RollingCodeStorage, qui
+    // a une méthode virtuelle mais pas de destructeur virtuel. On détruit
+    // ici le type concret exact (jamais via un pointeur de base) : c'est
+    // sûr. La lib n'est pas modifiable pour ajouter le destructeur virtuel,
+    // on fait donc taire l'avertissement défensif du compilateur.
+#pragma GCC diagnostic push
+#pragma GCC diagnostic ignored "-Wdelete-non-virtual-dtor"
     delete rollingCodeStorages[i];
+#pragma GCC diagnostic pop
   }
   builtRemotes = channelCount();
   for (size_t i = 0; i < builtRemotes; i++) {
