@@ -130,7 +130,7 @@ constexpr const char *MQTT_CLIENT_ID = "somfy-rts-controller";
 constexpr const char *MQTT_BASE_TOPIC = "somfy_rts";
 // Préfixe de découverte de Home Assistant (valeur par défaut de HA)
 constexpr const char *HA_DISCOVERY_PREFIX = "homeassistant";
-// Nom de l'appareil qui regroupe les 5 covers dans Home Assistant
+// Nom de l'appareil qui regroupe les covers dans Home Assistant
 constexpr const char *DEVICE_NAME = "Somfy RTS Controller";
 
 // Publier la découverte Home Assistant. Mettre false pour utiliser un
