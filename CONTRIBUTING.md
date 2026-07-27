@@ -20,7 +20,9 @@ serial monitor logs (115200 baud) and the steps to reproduce.
 ## Project-specific gotchas
 
 - No hardcoded credentials: WiFi and MQTT go through the captive portal
-  and NVS (namespace `netcfg`), never through the code.
+  and NVS (namespace `netcfg`), never through the code. The only optional
+  secret — the OTA password — lives in `include/secrets.h` (git-ignored,
+  template in `secrets.example.h`); never commit it.
 - Channel `address`/`id` values are fixed at creation (managed by
   `Channels.cpp`); never change them after pairing — that would
   desynchronise already-paired shutters (rolling codes, NVS namespace

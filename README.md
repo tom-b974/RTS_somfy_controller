@@ -74,8 +74,15 @@ Once an OTA-capable firmware has been flashed once over USB, later builds
 can be pushed **over Wi-Fi from the same LAN**:
 
 ```sh
-pio run -e ota -t upload   # targets rts-somfy.local (see platformio.ini)
+# optional: protect OTA with a password — copy the template and edit it
+cp include/secrets.example.h include/secrets.h   # git-ignored, set OTA_PASSWORD
+
+# then flash over Wi-Fi (set the env var to the same password)
+OTA_PASSWORD="your-password" pio run -e ota -t upload   # targets rts-somfy.local
 ```
+
+Without `include/secrets.h`, OTA runs with no password (fine on a trusted
+LAN). Nothing secret is ever committed.
 
 ### WiFi + MQTT setup (no code editing)
 

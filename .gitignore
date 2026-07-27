@@ -1,6 +1,9 @@
 # PlatformIO
 .pio/
 
+# Local secrets (copy of include/secrets.example.h — OTA password)
+include/secrets.h
+
 # VSCode (keep extensions.json if intentionally added)
 .vscode/*
 !.vscode/extensions.json

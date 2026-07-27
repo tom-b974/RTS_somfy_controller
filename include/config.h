@@ -119,11 +119,17 @@ constexpr const char *CONFIG_AP_SSID = "RTS-Somfy-Config";
 // appareils sur le même réseau, donnez-leur des noms différents.
 constexpr const char *DEVICE_HOSTNAME = "rts-somfy";
 
-// Mise à jour du firmware par WiFi (OTA), utilisable depuis le même
-// réseau local : `pio run -e ota -t upload` (voir README). CHANGEZ ce
-// mot de passe avant publication (valeur par défaut publique). Vide
-// ("") = OTA sans mot de passe. Jamais exposé sur Internet.
-constexpr const char *OTA_PASSWORD = "somfy-ota";
+// Mise à jour du firmware par WiFi (OTA), depuis le même réseau local :
+// `pio run -e ota -t upload` (voir README). Le mot de passe OTA se
+// définit dans include/secrets.h (git-ignoré — copiez
+// include/secrets.example.h) : rien de secret n'est versionné. Absent
+// -> OTA sans mot de passe. Jamais exposé sur Internet.
+#if __has_include("secrets.h")
+#include "secrets.h"
+#endif
+#ifndef OTA_PASSWORD
+#define OTA_PASSWORD ""
+#endif
 
 constexpr const char *MQTT_CLIENT_ID = "somfy-rts-controller";
 // Préfixe des topics de commande/disponibilité (ex. somfy_rts/volet1/set)
