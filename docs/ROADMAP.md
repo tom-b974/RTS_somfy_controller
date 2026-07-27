@@ -17,8 +17,8 @@ Home Assistant runs on a **Raspberry Pi**. The ESP32-S3 connects
 [HOME_ASSISTANT.md](HOME_ASSISTANT.md).
 
 - [x] WiFi via **captive portal** (no credentials in the code; WiFi and
-      MQTT broker configurable from a phone, auto-reopens if the network
-      disappears)
+      MQTT broker configurable from a phone; auto-reconnects on its own
+      after a temporary outage, portal only for (re)configuration)
 - [x] MQTT client to the Mosquitto broker (auto-reconnect, non-blocking)
 - [x] **Home Assistant MQTT discovery**: one `cover` entity per channel,
       grouped under one device

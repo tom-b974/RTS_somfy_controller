@@ -33,8 +33,9 @@ see them as genuine Somfy remotes.
   blue = configuration mode, red = radio fault, blue flash = command
   sent, purple flash = pairing (legend built into the web guide)
 - 📲 **No recompiling to configure**: WiFi and MQTT are set from your phone
-  through a **captive portal** (no credentials in the code) — new router?
-  The portal reappears by itself
+  through a **captive portal** (no credentials in the code); once set, WiFi
+  **auto-reconnects on its own** (survives a router reboot or an
+  intentional nightly WiFi cut)
 - 📴 Without any network configured, works in serial-CLI-only mode
 
 ## 🛠️ Hardware
@@ -85,8 +86,10 @@ Afterwards, everything is managed **without cable or recompiling**:
 
 - Day-to-day access: **`http://rts-somfy.local/`** (mDNS hostname);
 - MQTT broker changes → page **`http://rts-somfy.local/config`**;
-- WiFi gone (new router…) → the portal reopens automatically after ~2 min;
-  a "Change WiFi network" button on `/config` forces it.
+- WiFi temporarily gone (router reboot, nightly cut…) → the device
+  reconnects on its own when it returns, nothing to do;
+- WiFi changed for good (new router/password) → the "Change WiFi network"
+  button on `/config`, or the `config` serial command, reopens the portal.
 
 > `*.local` (mDNS) works out of the box on iOS/macOS, Windows 10+ and
 > recent Android. If your device can't resolve it, use the IP shown by the

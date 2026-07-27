@@ -31,8 +31,12 @@ build/upload commands unless asked.
   `channelsSetOnChange` callback lets main rebuild remotes and refresh HA
   discovery.
 - `src/HaMqtt.cpp` + `include/HaMqtt.h` — network: WiFi via **captive
-  portal** (WiFiManager, AP `RTS-Somfy-Config`, non-blocking, auto-reopens
-  after 2 min without WiFi), **mDNS** hostname (`rts-somfy.local`, restarted
+  portal** (WiFiManager, AP `RTS-Somfy-Config`). Once credentials are
+  saved, WiFi **auto-reconnects forever** (native + a 30 s `WiFi.reconnect()`
+  nudge) and NEVER falls back to the portal — so an intentional nightly
+  WiFi cut recovers on its own. The portal only opens when no credentials
+  are saved (first setup) or on request (`config` / web button).
+  **mDNS** hostname (`rts-somfy.local`, restarted
   on every reconnect) so the device is reachable without knowing its IP,
   MQTT + Home Assistant discovery (one cover per channel, LWT). WiFi+MQTT config persisted in NVS (namespace
   `netcfg`, separate from rolling codes) — no credentials in code, no

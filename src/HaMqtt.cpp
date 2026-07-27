@@ -42,9 +42,10 @@ WiFiManagerParameter paramMqttUser("mqtt_user", "Utilisateur MQTT", "", 32);
 WiFiManagerParameter paramMqttPass("mqtt_pass", "Mot de passe MQTT", "", 64);
 
 unsigned long lastMqttAttempt = 0;
-unsigned long wifiDownSince = 0;
+unsigned long lastReconnectNudge = 0;
 bool wifiWasConnected = false;
 bool mqttWasConnected = false;
+bool hasSavedWifi = false;
 
 bool mqttEnabled() {
   return mqttHost.length() > 0;
@@ -250,12 +251,18 @@ void haMqttSetup(ShutterCommandHandler handler) {
 
   WiFi.mode(WIFI_STA);
   WiFi.setHostname(DEVICE_HOSTNAME);  // nom affiche dans la box + base mDNS
+  WiFi.setAutoReconnect(true);        // reconnexion native au retour du WiFi
 
   // Portail non bloquant : la CLI série et la radio restent utilisables
   // pendant que le portail attend une configuration.
   wifiManager.setConfigPortalBlocking(false);
-  wifiManager.setConnectTimeout(10);        // essai WiFi max au boot (s)
+  wifiManager.setConnectTimeout(15);        // essai WiFi max au boot (s)
   wifiManager.setConfigPortalTimeout(300);  // fermeture auto du portail (s)
+  // On ouvre le portail nous-mêmes : autoConnect ne doit PAS le lancer
+  // tout seul quand le WiFi est juste momentanément absent (coupure
+  // nocturne, box redémarrée...), sinon l'appareil resterait en mode
+  // point d'accès au lieu de se reconnecter quand le WiFi revient.
+  wifiManager.setEnableConfigPortal(false);
   wifiManager.setTitle("RTS Somfy Controller");
   wifiManager.addParameter(&portalInfo);
   wifiManager.addParameter(&paramMqttHost);
@@ -277,19 +284,31 @@ void haMqttSetup(ShutterCommandHandler handler) {
   mqtt.setSocketTimeout(3);  // limite le blocage si broker injoignable
   applyMqttConfig();
 
-  if (wifiManager.autoConnect(CONFIG_AP_SSID)) {
+  hasSavedWifi = wifiManager.getWiFiSSID(true).length() > 0;
+
+  // Tente la connexion aux identifiants enregistrés (sans ouvrir le
+  // portail — cf. setEnableConfigPortal(false)).
+  wifiManager.autoConnect(CONFIG_AP_SSID);
+
+  if (WiFi.status() == WL_CONNECTED) {
     Serial.print(F("[WiFi] Connecte a "));
     Serial.print(WiFi.SSID());
     Serial.print(F(", IP "));
     Serial.println(WiFi.localIP());
     startMdns();
     wifiWasConnected = true;
-  } else {
-    Serial.println(F("[WiFi] Aucun reseau configure ou joignable :"
-                     " portail de configuration actif."));
+  } else if (!hasSavedWifi) {
+    // Première configuration : aucun réseau enregistré -> portail.
+    Serial.println(F("[WiFi] Aucun reseau enregistre : portail de"
+                     " configuration."));
     printPortalHint();
+    wifiManager.startConfigPortal(CONFIG_AP_SSID);
+  } else {
+    // Réseau connu mais momentanément indisponible : on NE lance PAS le
+    // portail, on laisse la reconnexion automatique opérer.
+    Serial.println(F("[WiFi] Reseau enregistre indisponible pour l'instant :"
+                     " reconnexion automatique des qu'il revient."));
   }
-  wifiDownSince = millis();
 }
 
 void haMqttLoop() {
@@ -297,27 +316,35 @@ void haMqttLoop() {
 
   const bool wifiConnected = (WiFi.status() == WL_CONNECTED);
   if (wifiConnected && !wifiWasConnected) {
+    hasSavedWifi = true;
     Serial.print(F("[WiFi] Connecte a "));
     Serial.print(WiFi.SSID());
     Serial.print(F(", IP "));
     Serial.println(WiFi.localIP());
     startMdns();  // (re)démarre l'annonce mDNS après (re)connexion
   } else if (!wifiConnected && wifiWasConnected) {
-    Serial.println(F("[WiFi] Connexion perdue, reconnexion auto..."));
-    wifiDownSince = millis();
+    Serial.println(F("[WiFi] Connexion perdue, reconnexion automatique..."));
   }
   wifiWasConnected = wifiConnected;
 
   if (!wifiConnected) {
-    // WiFi introuvable depuis 2 min (mot de passe change, nouvelle box...)
-    // -> on rouvre le portail de configuration automatiquement.
-    if (!wifiManager.getConfigPortalActive() &&
-        millis() - wifiDownSince > 120000UL) {
-      wifiDownSince = millis();
-      Serial.println(F("[WiFi] Toujours introuvable : ouverture du portail"
-                       " de configuration."));
+    if (wifiManager.getConfigPortalActive()) {
+      return;  // portail ouvert (config manuelle) : on le laisse faire
+    }
+    if (!hasSavedWifi) {
+      // Première configuration : garder le portail ouvert tant qu'aucun
+      // réseau n'est enregistré (il peut expirer puis être relancé ici).
+      Serial.println(F("[WiFi] En attente de configuration : portail."));
       printPortalHint();
       wifiManager.startConfigPortal(CONFIG_AP_SSID);
+      return;
+    }
+    // Réseau connu mais absent (coupure volontaire, box éteinte...) :
+    // on relance périodiquement la connexion et on attend son retour.
+    // JAMAIS de bascule en portail ici -> reconnexion auto garantie.
+    if (millis() - lastReconnectNudge > 30000UL) {
+      lastReconnectNudge = millis();
+      WiFi.reconnect();
     }
     return;
   }

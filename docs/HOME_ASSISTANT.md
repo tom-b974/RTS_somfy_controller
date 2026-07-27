@@ -39,8 +39,10 @@ Then check the serial monitor (optional):
 
 The `status` command also reports WiFi/MQTT state at any time.
 
-> New router or WiFi password? The portal reopens automatically after
-> ~2 minutes without network. `netreset` wipes the whole network
+> WiFi temporarily down (router reboot, nightly cut)? The device
+> reconnects on its own when it comes back — nothing to do. Changed router
+> or password for good? Use the "Change WiFi network" button on `/config`
+> or the `config` serial command. `netreset` wipes the whole network
 > configuration (shutter pairings are kept).
 
 ## What appears in Home Assistant
