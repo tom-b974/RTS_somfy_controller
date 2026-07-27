@@ -3,9 +3,7 @@
 > DIY controller for **Somfy RTS** roller shutters (433.42 MHz) — ESP32-S3 +
 > CC1101, integrated with **Home Assistant** over MQTT.
 
-<!-- After publishing on GitHub, replace YOUR-ACCOUNT and uncomment:
-[![Build](https://github.com/YOUR-ACCOUNT/RTS_somfy_controller/actions/workflows/build.yml/badge.svg)](https://github.com/YOUR-ACCOUNT/RTS_somfy_controller/actions)
--->
+[![Build](https://github.com/tom-b974/RTS_somfy_controller/actions/workflows/build.yml/badge.svg)](https://github.com/tom-b974/RTS_somfy_controller/actions)
 [![License: MIT](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
 [![PlatformIO](https://img.shields.io/badge/PlatformIO-ESP32--S3-orange.svg)](https://platformio.org/)
 
@@ -59,7 +57,7 @@ Prerequisites: [VSCode](https://code.visualstudio.com/) +
 [PlatformIO extension](https://platformio.org/) (or PlatformIO Core).
 
 ```sh
-git clone https://github.com/YOUR-ACCOUNT/RTS_somfy_controller.git
+git clone https://github.com/tom-b974/RTS_somfy_controller.git
 cd RTS_somfy_controller
 
 pio run                 # build
