@@ -291,6 +291,10 @@ void haMqttSetup(ShutterCommandHandler handler) {
   // nocturne, box redémarrée...), sinon l'appareil resterait en mode
   // point d'accès au lieu de se reconnecter quand le WiFi revient.
   wifiManager.setEnableConfigPortal(false);
+  // Avec WiFiManager, le hostname doit être posé via l'API du manager
+  // pour être appliqué avant la requête DHCP : sinon la box affiche le
+  // nom d'usine de l'ESP32 (esp32s3-xxxx) au lieu de DEVICE_HOSTNAME.
+  wifiManager.setHostname(DEVICE_HOSTNAME);
   wifiManager.setTitle("RTS Somfy Controller");
   wifiManager.addParameter(&portalInfo);
   wifiManager.addParameter(&paramMqttHost);
