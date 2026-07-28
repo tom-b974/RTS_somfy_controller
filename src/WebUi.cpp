@@ -336,6 +336,15 @@ const char COMMON_CSS[] PROGMEM =
 // page dans un gros String (fragmentation du tas sur ESP32) : chaque
 // fragment part immédiatement via un transfert HTTP chunked. ---
 
+// Envoie un fragment SEULEMENT s'il est non vide : un sendContent("")
+// enverrait le marqueur de fin du transfert chunked et couperait la page
+// (cas des champs vides : broker MQTT, mot de passe... non configurés).
+void out(const String &s) {
+  if (s.length() > 0) {
+    server.sendContent(s);
+  }
+}
+
 void streamBegin(const __FlashStringHelper *title) {
   server.setContentLength(CONTENT_LENGTH_UNKNOWN);
   server.send(200, "text/html; charset=utf-8", "");
@@ -365,7 +374,7 @@ void handleRoot() {
 
   for (size_t i = 0; i < channelCount(); i++) {
     server.sendContent(F("<div class=r><span>"));
-    server.sendContent(htmlEscape(channelAt(i).name));
+    out(htmlEscape(channelAt(i).name));
     server.sendContent(F("</span>"));
     const String &id = channelAt(i).id;
     server.sendContent(String(F("<button onclick=\"c('")) + id +
@@ -464,7 +473,7 @@ void handleConfigPage() {
   server.sendContent(F("</p><form method=post action=/api/netcfg><label>"));
   server.sendContent(T->brokerLabel);
   server.sendContent(F("</label><input name=host value=\""));
-  server.sendContent(htmlEscape(haMqttGetHost()));
+  out(htmlEscape(haMqttGetHost()));
   server.sendContent(F("\"><label>"));
   server.sendContent(T->portLabel);
   server.sendContent(F("</label><input name=port value=\""));
@@ -472,11 +481,11 @@ void handleConfigPage() {
   server.sendContent(F("\"><label>"));
   server.sendContent(T->userLabel);
   server.sendContent(F("</label><input name=user value=\""));
-  server.sendContent(htmlEscape(haMqttGetUser()));
+  out(htmlEscape(haMqttGetUser()));
   server.sendContent(F("\"><label>"));
   server.sendContent(T->passLabel);
   server.sendContent(F("</label><input type=password name=pass value=\""));
-  server.sendContent(htmlEscape(haMqttGetPassword()));
+  out(htmlEscape(haMqttGetPassword()));
   server.sendContent(F("\"><button>"));
   server.sendContent(T->saveBtn);
   server.sendContent(F("</button></form></div>"));
@@ -501,7 +510,7 @@ void handleConfigPage() {
   server.sendContent(F("</p><form method=post action=/api/webpass><label>"));
   server.sendContent(T->webPassLabel);
   server.sendContent(F("</label><input type=password name=pass value=\""));
-  server.sendContent(htmlEscape(webPassword));
+  out(htmlEscape(webPassword));
   server.sendContent(F("\"><button>"));
   server.sendContent(T->saveBtn);
   server.sendContent(F("</button></form></div>"));
