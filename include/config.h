@@ -108,7 +108,7 @@ constexpr unsigned long CONFIG_BUTTON_HOLD_MS = 3000;
 // rolling codes). Commande `netreset` pour tout effacer.
 // ============================================================
 
-constexpr const char *FIRMWARE_VERSION = "0.9.1";
+constexpr const char *FIRMWARE_VERSION = "0.10.0";
 
 // Nom du réseau WiFi temporaire du portail de configuration
 constexpr const char *CONFIG_AP_SSID = "RTS-Somfy-Config";
@@ -144,6 +144,20 @@ constexpr const char *DEVICE_NAME = "Somfy RTS Controller";
 // topics de commande restent identiques, seule l'auto-configuration
 // HA disparaît. Voir docs/INTEGRATIONS.md.
 constexpr bool HA_DISCOVERY_ENABLED = true;
+
+// Identifiant (login) de l'interface web quand un mot de passe est
+// défini depuis la page Réglages. Le mot de passe, lui, est stocké en
+// NVS (jamais dans le code). Interface sans mot de passe par défaut.
+constexpr const char *WEB_AUTH_USER = "admin";
+
+// ============================================================
+// Robustesse
+// ============================================================
+
+// Watchdog matériel : si la boucle principale se fige plus de N
+// secondes (blocage réseau, client web bloqué...), l'ESP32 redémarre
+// automatiquement. Généreux pour couvrir une mise à jour OTA.
+constexpr uint32_t WDT_TIMEOUT_S = 20;
 
 // ============================================================
 // Divers

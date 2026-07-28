@@ -6,6 +6,7 @@
 #include <PubSubClient.h>
 #include <WiFi.h>
 #include <WiFiManager.h>
+#include <esp_task_wdt.h>
 
 #include "Channels.h"
 #include "config.h"
@@ -242,6 +243,9 @@ void otaBegin() {
         []() { Serial.println(F("[OTA] Mise a jour du firmware...")); });
     ArduinoOTA.onEnd(
         []() { Serial.println(F("[OTA] Terminee, redemarrage.")); });
+    ArduinoOTA.onProgress([](unsigned int, unsigned int) {
+      esp_task_wdt_reset();  // la réception OTA bloque : on nourrit le WDT
+    });
     ArduinoOTA.onError([](ota_error_t error) {
       Serial.print(F("[OTA] Erreur "));
       Serial.println(error);
@@ -305,7 +309,13 @@ void haMqttSetup(ShutterCommandHandler handler) {
 
   mqtt.setCallback(onMqttMessage);
   mqtt.setBufferSize(768);   // payloads de decouverte > 256 o par defaut
-  mqtt.setSocketTimeout(3);  // limite le blocage si broker injoignable
+  // PubSubClient est bloquant par nature ; on borne le temps passé dans
+  // mqtt.connect()/loop() pour que la boucle (LED, radio) ne se fige pas
+  // plus de 2 s quand le broker est injoignable. On garde volontairement
+  // MQTT dans la tâche loop (et pas un thread séparé) : l'accès radio SPI
+  // doit rester sérialisé.
+  mqtt.setSocketTimeout(2);
+  mqtt.setKeepAlive(30);
   applyMqttConfig();
 
   hasSavedWifi = wifiManager.getWiFiSSID(true).length() > 0;

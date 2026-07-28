@@ -50,10 +50,15 @@ The same actions, drivable by any HTTP client:
 | `POST /api/cmd?ch=general&a=stop` | Stop / favourite position (all) |
 | `POST /api/cmd?ch=volet2&a=prog` | Pair shutter 2 |
 | `GET /api/status` | Radio state + channel list (JSON) |
+| `GET /api/channels/export` | Download the channel list (backup) |
 
 Channels: the `id`s of the channels managed on the `/config` page (defaults
 `volet1` … `volet4` and `general`; list visible on `/api/status`).
 Actions: `up`, `down`, `stop` (or `my`), `prog`.
+
+> If a web password is set (Settings → Security), every request — including
+> the API — requires HTTP basic auth (username `admin`), e.g.
+> `curl -u admin:PASSWORD ...`.
 
 ```sh
 curl -X POST "http://192.168.1.42/api/cmd?ch=general&a=down"

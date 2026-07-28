@@ -57,6 +57,14 @@ struct UiText {
   const char *wifiHint;
   const char *wifiBtn;
   const char *wifiConfirm;
+  const char *securityH;
+  const char *securityHint;
+  const char *webPassLabel;
+  const char *backupH;
+  const char *backupHint;
+  const char *exportBtn;
+  const char *importPlaceholder;
+  const char *importBtn;
   const char *langH;
   const char *savedMsg;
   const char *portalMsg;
@@ -136,8 +144,21 @@ const UiText TEXT_FR = {
     /*wifiBtn*/ "Changer de r&eacute;seau WiFi",
     /*wifiConfirm*/ "Le WiFi actuel va etre coupe et le reseau"
                     " RTS-Somfy-Config cree. Continuer ?",
+    /*securityH*/ "S&eacute;curit&eacute;",
+    /*securityHint*/ "Prot&eacute;gez l'acc&egrave;s &agrave; cette"
+                     " interface par un mot de passe (identifiant"
+                     " &laquo; admin &raquo;). Laissez vide pour"
+                     " d&eacute;sactiver. Protection basique, r&eacute;seau"
+                     " local uniquement.",
+    /*webPassLabel*/ "Mot de passe de l'interface (vide = aucun)",
+    /*backupH*/ "Sauvegarde des canaux",
+    /*backupHint*/ "Exportez pour sauvegarder vos volets (noms et"
+                   " adresses), importez pour les restaurer.",
+    /*exportBtn*/ "Exporter (t&eacute;l&eacute;charger)",
+    /*importPlaceholder*/ "Collez ici une sauvegarde pour la restaurer",
+    /*importBtn*/ "Importer",
     /*langH*/ "Langue / Language",
-    /*savedMsg*/ "&#9989; Enregistr&eacute;. MQTT se reconnecte...",
+    /*savedMsg*/ "&#9989; Enregistr&eacute;.",
     /*portalMsg*/ "&#128246; Portail ouvert : connectez-vous au WiFi"
                   " <b>RTS-Somfy-Config</b> puis ouvrez"
                   " <b>http://192.168.4.1/</b>",
@@ -209,20 +230,33 @@ const UiText TEXT_EN = {
     /*wifiBtn*/ "Change WiFi network",
     /*wifiConfirm*/ "Current WiFi will disconnect and the"
                     " RTS-Somfy-Config network will start. Continue?",
+    /*securityH*/ "Security",
+    /*securityHint*/ "Protect access to this interface with a password"
+                     " (username &ldquo;admin&rdquo;). Leave empty to"
+                     " disable. Basic protection, local network only.",
+    /*webPassLabel*/ "Interface password (empty = none)",
+    /*backupH*/ "Channel backup",
+    /*backupHint*/ "Export to back up your shutters (names and"
+                   " addresses), import to restore them.",
+    /*exportBtn*/ "Export (download)",
+    /*importPlaceholder*/ "Paste a backup here to restore it",
+    /*importBtn*/ "Import",
     /*langH*/ "Langue / Language",
-    /*savedMsg*/ "&#9989; Saved. MQTT is reconnecting...",
+    /*savedMsg*/ "&#9989; Saved.",
     /*portalMsg*/ "&#128246; Portal open: join the <b>RTS-Somfy-Config</b>"
                   " WiFi then open <b>http://192.168.4.1/</b>",
     /*progConfirm*/ "Send PROG to ",
 };
 
 const UiText *T = &TEXT_FR;
+String webPassword;  // interface password (empty = auth disabled)
 constexpr const char *UI_NAMESPACE = "ui";
 
-void loadLanguage() {
+void loadUiConfig() {
   Preferences prefs;
   if (prefs.begin(UI_NAMESPACE, /*readOnly=*/false)) {
     T = (prefs.getString("lang", "fr") == "en") ? &TEXT_EN : &TEXT_FR;
+    webPassword = prefs.getString("webpass", "");
     prefs.end();
   }
 }
@@ -232,10 +266,31 @@ void saveLanguage(const String &lang) {
   prefs.begin(UI_NAMESPACE, /*readOnly=*/false);
   prefs.putString("lang", lang == "en" ? "en" : "fr");
   prefs.end();
-  loadLanguage();
+  loadUiConfig();
 }
 
-// Échappe une valeur pour un attribut value="..." HTML
+void saveWebPassword(const String &pass) {
+  Preferences prefs;
+  prefs.begin(UI_NAMESPACE, /*readOnly=*/false);
+  prefs.putString("webpass", pass);
+  prefs.end();
+  loadUiConfig();
+}
+
+// Auth HTTP basic optionnelle : si un mot de passe est défini, exige
+// l'authentification (identifiant WEB_AUTH_USER) sur chaque requête.
+bool authenticated() {
+  if (webPassword.length() == 0) {
+    return true;  // protection désactivée
+  }
+  if (server.authenticate(WEB_AUTH_USER, webPassword.c_str())) {
+    return true;
+  }
+  server.requestAuthentication();
+  return false;
+}
+
+// Échappe une valeur pour un attribut value="..." / du texte HTML
 String htmlEscape(const String &value) {
   String out = value;
   out.replace("&", "&amp;");
@@ -257,8 +312,9 @@ const char COMMON_CSS[] PROGMEM =
     ".hint{font-size:.82em;color:#777;margin:6px 0 0}"
     "h2{font-size:1em;margin:0 0 4px}"
     "label{display:block;margin:12px 0 4px;font-size:.9em;color:#555}"
-    "input{width:100%;box-sizing:border-box;font-size:1em;padding:8px;"
-    "border:1px solid #ccc;border-radius:8px}"
+    "input,textarea{width:100%;box-sizing:border-box;font-size:1em;"
+    "padding:8px;border:1px solid #ccc;border-radius:8px;font-family:inherit}"
+    "textarea{min-height:90px}"
     "button{font-size:1em;padding:9px 13px;border:1px solid #ccc;"
     "border-radius:8px;background:#fff;cursor:pointer;margin-top:8px}"
     "button:active{background:#e8e8e8}"
@@ -276,173 +332,222 @@ const char COMMON_CSS[] PROGMEM =
     "footer{margin-top:14px;font-size:.75em;color:#999;text-align:center}"
     "footer a{color:#999}";
 
-String pageHead(const String &title) {
-  String head = F(
-      "<!doctype html><html><head><meta charset=utf-8>"
-      "<meta name=viewport content=\"width=device-width,initial-scale=1\">"
-      "<title>");
-  head += title;
-  head += F("</title><style>");
-  head += FPSTR(COMMON_CSS);
-  head += F("</style></head><body>");
-  return head;
+// --- Génération en flux (streaming) : on n'accumule jamais toute la
+// page dans un gros String (fragmentation du tas sur ESP32) : chaque
+// fragment part immédiatement via un transfert HTTP chunked. ---
+
+void streamBegin(const __FlashStringHelper *title) {
+  server.setContentLength(CONTENT_LENGTH_UNKNOWN);
+  server.send(200, "text/html; charset=utf-8", "");
+  server.sendContent(F("<!doctype html><html><head><meta charset=utf-8>"
+                       "<meta name=viewport content=\"width=device-width,"
+                       "initial-scale=1\"><title>"));
+  server.sendContent(title);
+  server.sendContent(F("</title><style>"));
+  server.sendContent(FPSTR(COMMON_CSS));
+  server.sendContent(F("</style></head><body>"));
 }
 
-String buildPage() {
-  String page = pageHead(F("RTS Somfy Controller"));
-  page += F("<header><h1>&#127968; ");
-  page += T->shuttersTitle;
-  page += F("</h1><a class=btn href=/config>");
-  page += T->settingsBtn;
-  page += F("</a></header><div class=card>");
+void streamEnd() {
+  server.sendContent("");  // termine le transfert chunked
+}
+
+void handleRoot() {
+  if (!authenticated()) {
+    return;
+  }
+  streamBegin(F("RTS Somfy Controller"));
+  server.sendContent(F("<header><h1>&#127968; "));
+  server.sendContent(T->shuttersTitle);
+  server.sendContent(F("</h1><a class=btn href=/config>"));
+  server.sendContent(T->settingsBtn);
+  server.sendContent(F("</a></header><div class=card>"));
 
   for (size_t i = 0; i < channelCount(); i++) {
-    page += F("<div class=r><span>");
-    page += htmlEscape(channelAt(i).name);
-    page += F("</span>");
+    server.sendContent(F("<div class=r><span>"));
+    server.sendContent(htmlEscape(channelAt(i).name));
+    server.sendContent(F("</span>"));
     const String &id = channelAt(i).id;
-    page += String(F("<button onclick=\"c('")) + id +
-            F("','up')\">&#9650;</button>");
-    page += String(F("<button onclick=\"c('")) + id +
-            F("','stop')\">&#9632;</button>");
-    page += String(F("<button onclick=\"c('")) + id +
-            F("','down')\">&#9660;</button>");
-    page += String(F("<button class=p onclick=\"c('")) + id +
-            F("','prog')\">prog</button>");
-    page += F("</div>");
+    server.sendContent(String(F("<button onclick=\"c('")) + id +
+                       F("','up')\">&#9650;</button>"));
+    server.sendContent(String(F("<button onclick=\"c('")) + id +
+                       F("','stop')\">&#9632;</button>"));
+    server.sendContent(String(F("<button onclick=\"c('")) + id +
+                       F("','down')\">&#9660;</button>"));
+    server.sendContent(String(F("<button class=p onclick=\"c('")) + id +
+                       F("','prog')\">prog</button>"));
+    server.sendContent(F("</div>"));
   }
   if (channelCount() == 0) {
-    page += String(F("<p>")) + T->noChannel + F("</p>");
+    server.sendContent(String(F("<p>")) + T->noChannel + F("</p>"));
   }
 
-  page += F("</div><details><summary>");
-  page += T->noticeSummary;
-  page += F("</summary><b>");
-  page += T->noticeControlH;
-  page += F("</b>");
-  page += T->noticeControl;
-  page += F("<b>");
-  page += T->noticePairH;
-  page += F("</b>");
-  page += T->noticePair;
-  page += F("<b>");
-  page += T->noticeManageH;
-  page += F("</b>");
-  page += T->noticeManage;
-  page += F("<b>");
-  page += T->noticeHaH;
-  page += F("</b>");
-  page += T->noticeHa;
-  page += F("<b>");
-  page += T->noticeLedH;
-  page += F("</b>");
-  page += T->noticeLed;
-  page += F("</details><footer>RTS Somfy Controller ");
-  page += FIRMWARE_VERSION;
-  page += F(" &middot; <a href=/api/status>");
-  page += T->stateLink;
-  page += F("</a></footer><script>function c(ch,a){if(a=='prog'&&!confirm('");
-  page += T->progConfirm;
-  page += F("'+ch+' ?'))return;fetch('/api/cmd?ch='+ch+'&a='+a,"
-            "{method:'POST'})}</script></body></html>");
-  return page;
+  server.sendContent(F("</div><details><summary>"));
+  server.sendContent(T->noticeSummary);
+  server.sendContent(F("</summary><b>"));
+  server.sendContent(T->noticeControlH);
+  server.sendContent(F("</b>"));
+  server.sendContent(T->noticeControl);
+  server.sendContent(F("<b>"));
+  server.sendContent(T->noticePairH);
+  server.sendContent(F("</b>"));
+  server.sendContent(T->noticePair);
+  server.sendContent(F("<b>"));
+  server.sendContent(T->noticeManageH);
+  server.sendContent(F("</b>"));
+  server.sendContent(T->noticeManage);
+  server.sendContent(F("<b>"));
+  server.sendContent(T->noticeHaH);
+  server.sendContent(F("</b>"));
+  server.sendContent(T->noticeHa);
+  server.sendContent(F("<b>"));
+  server.sendContent(T->noticeLedH);
+  server.sendContent(F("</b>"));
+  server.sendContent(T->noticeLed);
+  server.sendContent(F("</details><footer>RTS Somfy Controller "));
+  server.sendContent(FIRMWARE_VERSION);
+  server.sendContent(F(" &middot; <a href=/api/status>"));
+  server.sendContent(T->stateLink);
+  server.sendContent(F("</a></footer><script>function c(ch,a){if(a=='prog'"
+                       "&&!confirm('"));
+  server.sendContent(T->progConfirm);
+  server.sendContent(F("'+ch+' ?'))return;fetch('/api/cmd?ch='+ch+'&a='+a,"
+                       "{method:'POST'})}</script></body></html>"));
+  streamEnd();
 }
 
-String buildConfigPage() {
-  String page = pageHead(F("RTS Somfy Controller"));
-  page += F("<header><h1>");
-  page += T->settingsBtn;
-  page += F("</h1><a class=btn href=/>");
-  page += T->backBtn;
-  page += F("</a></header>");
+void handleConfigPage() {
+  if (!authenticated()) {
+    return;
+  }
+  streamBegin(F("RTS Somfy Controller"));
+  server.sendContent(F("<header><h1>"));
+  server.sendContent(T->settingsBtn);
+  server.sendContent(F("</h1><a class=btn href=/>"));
+  server.sendContent(T->backBtn);
+  server.sendContent(F("</a></header>"));
 
   // --- Canaux ---
-  page += F("<div class=card><h2>");
-  page += T->channelsH;
-  page += F("</h2><p class=hint>");
-  page += T->channelsHint;
-  page += F("</p>");
+  server.sendContent(F("<div class=card><h2>"));
+  server.sendContent(T->channelsH);
+  server.sendContent(F("</h2><p class=hint>"));
+  server.sendContent(T->channelsHint);
+  server.sendContent(F("</p>"));
   for (size_t i = 0; i < channelCount(); i++) {
     const String id = htmlEscape(channelAt(i).id);
-    page += F("<div class=row>");
-    page += String(F("<form method=post action=/api/channels/rename>"
-                     "<input type=hidden name=id value=\"")) +
-            id + F("\"><input name=name value=\"") +
-            htmlEscape(channelAt(i).name) + F("\"><button title=\"") +
-            T->renameTitle + F("\">&#10003;</button></form>");
-    page += String(F("<form method=post action=/api/channels/del "
-                     "onsubmit=\"return confirm('")) +
-            T->deleteConfirm +
-            F("')\"><input type=hidden name=id value=\"") + id +
-            F("\"><button class=warn title=\"") + T->deleteTitle +
-            F("\">&#10005;</button></form>");
-    page += F("</div>");
+    server.sendContent(F("<div class=row>"));
+    server.sendContent(String(F("<form method=post action=/api/channels/rename>"
+                                "<input type=hidden name=id value=\"")) +
+                       id + F("\"><input name=name value=\"") +
+                       htmlEscape(channelAt(i).name) +
+                       F("\"><button title=\"") + T->renameTitle +
+                       F("\">&#10003;</button></form>"));
+    server.sendContent(String(F("<form method=post action=/api/channels/del "
+                                "onsubmit=\"return confirm('")) +
+                       T->deleteConfirm +
+                       F("')\"><input type=hidden name=id value=\"") + id +
+                       F("\"><button class=warn title=\"") + T->deleteTitle +
+                       F("\">&#10005;</button></form>"));
+    server.sendContent(F("</div>"));
   }
-  page += String(F("<form method=post action=/api/channels/add class=row>"
-                   "<input name=name placeholder=\"")) +
-          T->addPlaceholder + F("\"><button>") + T->addBtn +
-          F("</button></form><p class=hint>") + T->addHint +
-          F("</p></div>");
+  server.sendContent(String(F("<form method=post action=/api/channels/add "
+                              "class=row><input name=name placeholder=\"")) +
+                     T->addPlaceholder + F("\"><button>") + T->addBtn +
+                     F("</button></form><p class=hint>") + T->addHint +
+                     F("</p></div>"));
 
   // --- Broker MQTT / Home Assistant ---
-  page += F("<div class=card><h2>");
-  page += T->haH;
-  page += F("</h2><p class=hint>");
-  page += T->haHint;
-  page += F("</p><form method=post action=/api/netcfg><label>");
-  page += T->brokerLabel;
-  page += F("</label><input name=host value=\"");
-  page += htmlEscape(haMqttGetHost());
-  page += F("\"><label>");
-  page += T->portLabel;
-  page += F("</label><input name=port value=\"");
-  page += String(haMqttGetPort());
-  page += F("\"><label>");
-  page += T->userLabel;
-  page += F("</label><input name=user value=\"");
-  page += htmlEscape(haMqttGetUser());
-  page += F("\"><label>");
-  page += T->passLabel;
-  page += F("</label><input type=password name=pass value=\"");
-  page += htmlEscape(haMqttGetPassword());
-  page += F("\"><button>");
-  page += T->saveBtn;
-  page += F("</button></form></div>");
+  server.sendContent(F("<div class=card><h2>"));
+  server.sendContent(T->haH);
+  server.sendContent(F("</h2><p class=hint>"));
+  server.sendContent(T->haHint);
+  server.sendContent(F("</p><form method=post action=/api/netcfg><label>"));
+  server.sendContent(T->brokerLabel);
+  server.sendContent(F("</label><input name=host value=\""));
+  server.sendContent(htmlEscape(haMqttGetHost()));
+  server.sendContent(F("\"><label>"));
+  server.sendContent(T->portLabel);
+  server.sendContent(F("</label><input name=port value=\""));
+  server.sendContent(String(haMqttGetPort()));
+  server.sendContent(F("\"><label>"));
+  server.sendContent(T->userLabel);
+  server.sendContent(F("</label><input name=user value=\""));
+  server.sendContent(htmlEscape(haMqttGetUser()));
+  server.sendContent(F("\"><label>"));
+  server.sendContent(T->passLabel);
+  server.sendContent(F("</label><input type=password name=pass value=\""));
+  server.sendContent(htmlEscape(haMqttGetPassword()));
+  server.sendContent(F("\"><button>"));
+  server.sendContent(T->saveBtn);
+  server.sendContent(F("</button></form></div>"));
 
   // --- WiFi ---
-  page += F("<div class=card><h2>");
-  page += T->wifiH;
-  page += F("</h2><p class=hint>");
-  page += T->wifiHint;
-  page += F("</p><form method=post action=/api/portal onsubmit=\"return"
-            " confirm('");
-  page += T->wifiConfirm;
-  page += F("')\"><button class=warn>");
-  page += T->wifiBtn;
-  page += F("</button></form></div>");
+  server.sendContent(F("<div class=card><h2>"));
+  server.sendContent(T->wifiH);
+  server.sendContent(F("</h2><p class=hint>"));
+  server.sendContent(T->wifiHint);
+  server.sendContent(F("</p><form method=post action=/api/portal onsubmit="
+                       "\"return confirm('"));
+  server.sendContent(T->wifiConfirm);
+  server.sendContent(F("')\"><button class=warn>"));
+  server.sendContent(T->wifiBtn);
+  server.sendContent(F("</button></form></div>"));
+
+  // --- Sécurité (mot de passe interface) ---
+  server.sendContent(F("<div class=card><h2>"));
+  server.sendContent(T->securityH);
+  server.sendContent(F("</h2><p class=hint>"));
+  server.sendContent(T->securityHint);
+  server.sendContent(F("</p><form method=post action=/api/webpass><label>"));
+  server.sendContent(T->webPassLabel);
+  server.sendContent(F("</label><input type=password name=pass value=\""));
+  server.sendContent(htmlEscape(webPassword));
+  server.sendContent(F("\"><button>"));
+  server.sendContent(T->saveBtn);
+  server.sendContent(F("</button></form></div>"));
+
+  // --- Sauvegarde des canaux (export / import) ---
+  server.sendContent(F("<div class=card><h2>"));
+  server.sendContent(T->backupH);
+  server.sendContent(F("</h2><p class=hint>"));
+  server.sendContent(T->backupHint);
+  server.sendContent(F("</p><form method=get action=/api/channels/export>"
+                       "<button>"));
+  server.sendContent(T->exportBtn);
+  server.sendContent(F("</button></form>"
+                       "<form method=post action=/api/channels/import>"
+                       "<textarea name=data placeholder=\""));
+  server.sendContent(T->importPlaceholder);
+  server.sendContent(F("\"></textarea><button>"));
+  server.sendContent(T->importBtn);
+  server.sendContent(F("</button></form></div>"));
 
   // --- Langue ---
-  page += F("<div class=card><h2>");
-  page += T->langH;
-  page += F("</h2><div class=row>"
-            "<form method=post action=/api/lang>"
-            "<input type=hidden name=l value=fr><button>");
-  page += (T == &TEXT_FR) ? F("&#10003; Fran&ccedil;ais") : F("Fran&ccedil;ais");
-  page += F("</button></form>"
-            "<form method=post action=/api/lang>"
-            "<input type=hidden name=l value=en><button>");
-  page += (T == &TEXT_EN) ? F("&#10003; English") : F("English");
-  page += F("</button></form></div></div>");
+  server.sendContent(F("<div class=card><h2>"));
+  server.sendContent(T->langH);
+  server.sendContent(F("</h2><div class=row>"
+                       "<form method=post action=/api/lang>"
+                       "<input type=hidden name=l value=fr><button>"));
+  server.sendContent((T == &TEXT_FR) ? F("&#10003; Fran&ccedil;ais")
+                                     : F("Fran&ccedil;ais"));
+  server.sendContent(F("</button></form>"
+                       "<form method=post action=/api/lang>"
+                       "<input type=hidden name=l value=en><button>"));
+  server.sendContent((T == &TEXT_EN) ? F("&#10003; English") : F("English"));
+  server.sendContent(F("</button></form></div></div>"));
 
-  page += F("<footer>RTS Somfy Controller ");
-  page += FIRMWARE_VERSION;
-  page += F("</footer></body></html>");
-  return page;
+  server.sendContent(F("<footer>RTS Somfy Controller "));
+  server.sendContent(FIRMWARE_VERSION);
+  server.sendContent(F("</footer></body></html>"));
+  streamEnd();
 }
 
 String smallPage(const char *message, const char *backHref) {
-  String page = pageHead(F("RTS Somfy Controller"));
-  page += F("<div class=card><p>");
+  String page = F("<!doctype html><html><head><meta charset=utf-8>"
+                  "<meta name=viewport content=\"width=device-width\">"
+                  "<style>");
+  page += FPSTR(COMMON_CSS);
+  page += F("</style></head><body><div class=card><p>");
   page += message;
   page += F("</p><p><a href=");
   page += backHref;
@@ -450,15 +555,10 @@ String smallPage(const char *message, const char *backHref) {
   return page;
 }
 
-void handleRoot() {
-  server.send(200, "text/html; charset=utf-8", buildPage());
-}
-
-void handleConfigPage() {
-  server.send(200, "text/html; charset=utf-8", buildConfigPage());
-}
-
 void handleCmd() {
+  if (!authenticated()) {
+    return;
+  }
   const String ch = server.arg("ch");
   const String a = server.arg("a");
 
@@ -498,6 +598,9 @@ void handleCmd() {
 }
 
 void handleStatus() {
+  if (!authenticated()) {
+    return;
+  }
   String json = F("{\"version\":\"");
   json += FIRMWARE_VERSION;
   json += F("\",\"radioOk\":");
@@ -524,6 +627,9 @@ void redirectToConfig() {
 }
 
 void handleChannelAdd() {
+  if (!authenticated()) {
+    return;
+  }
   if (!channelAdd(server.arg("name"))) {
     server.send(400, "text/plain",
                 "Ajout impossible (nom vide ou liste pleine)");
@@ -533,6 +639,9 @@ void handleChannelAdd() {
 }
 
 void handleChannelRename() {
+  if (!authenticated()) {
+    return;
+  }
   const int index = channelIndexById(server.arg("id"));
   if (index < 0 ||
       !channelRename(static_cast<size_t>(index), server.arg("name"))) {
@@ -543,6 +652,9 @@ void handleChannelRename() {
 }
 
 void handleChannelDelete() {
+  if (!authenticated()) {
+    return;
+  }
   const String id = server.arg("id");
   const int index = channelIndexById(id);
   if (index < 0) {
@@ -555,7 +667,31 @@ void handleChannelDelete() {
   redirectToConfig();
 }
 
+void handleChannelExport() {
+  if (!authenticated()) {
+    return;
+  }
+  server.sendHeader("Content-Disposition",
+                    "attachment; filename=somfy-channels.txt");
+  server.send(200, "text/plain; charset=utf-8", channelsExport());
+}
+
+void handleChannelImport() {
+  if (!authenticated()) {
+    return;
+  }
+  if (!channelsImport(server.arg("data"))) {
+    server.send(400, "text/plain",
+                "Import invalide (aucun canal reconnu)");
+    return;
+  }
+  redirectToConfig();
+}
+
 void handleNetcfgSave() {
+  if (!authenticated()) {
+    return;
+  }
   const long port = server.arg("port").toInt();
   haMqttSetConfig(server.arg("host"),
                   (port > 0 && port <= 65535) ? static_cast<uint16_t>(port)
@@ -565,12 +701,27 @@ void handleNetcfgSave() {
               smallPage(T->savedMsg, "/config"));
 }
 
+void handleWebPassSave() {
+  if (!authenticated()) {
+    return;
+  }
+  saveWebPassword(server.arg("pass"));
+  server.send(200, "text/html; charset=utf-8",
+              smallPage(T->savedMsg, "/config"));
+}
+
 void handleLangSave() {
+  if (!authenticated()) {
+    return;
+  }
   saveLanguage(server.arg("l"));
   redirectToConfig();
 }
 
 void handlePortalRequest() {
+  if (!authenticated()) {
+    return;
+  }
   server.send(200, "text/html; charset=utf-8", smallPage(T->portalMsg, "/"));
   portalRequested = true;  // traite dans webUiLoop, apres la reponse
 }
@@ -580,7 +731,7 @@ void handlePortalRequest() {
 void webUiSetup(ShutterCommandHandler handler, RadioStatusProvider radioStatus) {
   commandHandler = handler;
   radioStatusProvider = radioStatus;
-  loadLanguage();
+  loadUiConfig();
 }
 
 void webUiLoop() {
@@ -595,10 +746,8 @@ void webUiLoop() {
   }
 
   // Le portail de configuration (WiFiManager) utilise aussi le port 80 :
-  // on reste coupé tant qu'il est actif (même si le WiFi maison est
-  // toujours connecté en parallèle), et quand le WiFi tombe.
-  if (haMqttIsPortalActive() ||
-      (started && WiFi.status() != WL_CONNECTED)) {
+  // on reste coupé tant qu'il est actif, et quand le WiFi tombe.
+  if (haMqttIsPortalActive() || (started && WiFi.status() != WL_CONNECTED)) {
     webUiStop();
     return;
   }
@@ -613,7 +762,10 @@ void webUiLoop() {
     server.on("/api/channels/add", HTTP_POST, handleChannelAdd);
     server.on("/api/channels/rename", HTTP_POST, handleChannelRename);
     server.on("/api/channels/del", HTTP_POST, handleChannelDelete);
+    server.on("/api/channels/export", HTTP_GET, handleChannelExport);
+    server.on("/api/channels/import", HTTP_POST, handleChannelImport);
     server.on("/api/netcfg", HTTP_POST, handleNetcfgSave);
+    server.on("/api/webpass", HTTP_POST, handleWebPassSave);
     server.on("/api/lang", HTTP_POST, handleLangSave);
     server.on("/api/portal", HTTP_POST, handlePortalRequest);
     server.on("/api/status", handleStatus);

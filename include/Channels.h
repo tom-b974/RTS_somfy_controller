@@ -41,3 +41,10 @@ int channelIndexByKey(char key);
 bool channelAdd(const String &name);
 bool channelRename(size_t index, const String &name);
 bool channelRemove(size_t index);
+
+// Sauvegarde / restauration de la liste (texte, une ligne
+// "id|adresse|nom" par canal). L'import PRÉSERVE les adresses (donc les
+// appairages, si les rolling codes existent encore en NVS) et remplace
+// toute la liste. Retourne false si rien de valide n'a été importé.
+String channelsExport();
+bool channelsImport(const String &text);

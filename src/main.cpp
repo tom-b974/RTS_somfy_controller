@@ -14,6 +14,7 @@
 #include <NVSRollingCodeStorage.h>
 #include <Preferences.h>
 #include <SomfyRemote.h>
+#include <esp_task_wdt.h>
 
 #include "CC1101.h"
 #include "Channels.h"
@@ -380,10 +381,18 @@ void setup() {
   checkRadio();
   haMqttSetup(transmit);  // les commandes MQTT passent par transmit()
   webUiSetup(transmit, radioStatusForWeb);  // idem pour l'interface web
+
+  // Watchdog : redémarre l'ESP32 si loop() se fige > WDT_TIMEOUT_S.
+  // Ajouté APRÈS haMqttSetup (dont l'autoConnect peut bloquer au boot).
+  esp_task_wdt_init(WDT_TIMEOUT_S, /*panic=*/true);
+  esp_task_wdt_add(NULL);  // surveille la tâche loop()
+
   printHelp();
 }
 
 void loop() {
+  esp_task_wdt_reset();  // « je suis vivant » — évite le reboot watchdog
+
   while (Serial.available() > 0) {
     const char c = static_cast<char>(Serial.read());
     if (c == '\n' || c == '\r') {

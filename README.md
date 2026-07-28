@@ -34,6 +34,10 @@ see them as genuine Somfy remotes.
   through a **captive portal** (no credentials in the code); once set, WiFi
   **auto-reconnects on its own** (survives a router reboot or an
   intentional nightly WiFi cut)
+- 🔒 **Optional web password** (Settings) and **channel backup**
+  (export/import) — set up like a finished product
+- 🛡️ **Robust for 24/7**: hardware watchdog (auto-reboot on hang),
+  bounded MQTT timeouts, streamed web pages (no heap fragmentation)
 - 📴 Without any network configured, works in serial-CLI-only mode
 
 ## 🛠️ Hardware

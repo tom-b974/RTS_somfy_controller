@@ -179,6 +179,67 @@ bool channelRename(size_t index, const String &name) {
   return true;
 }
 
+String channelsExport() {
+  String out = F("# RTS Somfy Controller - sauvegarde des canaux\n");
+  out += F("# id|adresse|nom (une ligne par canal)\n");
+  char addr[12];
+  for (size_t i = 0; i < count; i++) {
+    snprintf(addr, sizeof(addr), "0x%06lX",
+             static_cast<unsigned long>(channels[i].address));
+    out += channels[i].id + "|" + addr + "|" + channels[i].name + "\n";
+  }
+  return out;
+}
+
+bool channelsImport(const String &text) {
+  Channel parsed[MAX_CHANNELS];
+  size_t n = 0;
+  int start = 0;
+  const int len = static_cast<int>(text.length());
+  while (start < len && n < MAX_CHANNELS) {
+    const int nl = text.indexOf('\n', start);
+    String line = (nl < 0) ? text.substring(start) : text.substring(start, nl);
+    start = (nl < 0) ? len : nl + 1;
+    line.trim();
+    if (line.length() == 0 || line[0] == '#') {
+      continue;  // ligne vide ou commentaire
+    }
+    const int p1 = line.indexOf('|');
+    const int p2 = (p1 >= 0) ? line.indexOf('|', p1 + 1) : -1;
+    if (p1 < 0 || p2 < 0) {
+      continue;  // format invalide
+    }
+    String id = line.substring(0, p1);
+    String addrStr = line.substring(p1 + 1, p2);
+    String name = line.substring(p2 + 1);
+    id.trim();
+    addrStr.trim();
+    name.trim();
+    const uint32_t address = strtoul(addrStr.c_str(), nullptr, 0);
+    if (id.length() == 0 || name.length() == 0 || address == 0) {
+      continue;
+    }
+    parsed[n].id = id;
+    parsed[n].name = name;
+    parsed[n].address = address;
+    n++;
+  }
+  if (n == 0) {
+    return false;  // rien de valide : on ne touche pas la liste existante
+  }
+  count = n;
+  for (size_t i = 0; i < count; i++) {
+    channels[i] = parsed[i];
+  }
+  assignCliKeys();
+  persist();
+  Serial.print(F("[Canaux] Import : "));
+  Serial.print(count);
+  Serial.println(F(" canaux restaures."));
+  notifyChange();
+  return true;
+}
+
 bool channelRemove(size_t index) {
   if (index >= count) {
     return false;
