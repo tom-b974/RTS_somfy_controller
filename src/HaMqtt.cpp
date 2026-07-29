@@ -117,7 +117,10 @@ void saveParamsCallback() {
 }
 
 // Publie (retenu) la configuration de découverte Home Assistant :
-// une entité `cover` par canal, toutes rattachées au même appareil.
+// une entité `cover` par canal, CHACUNE comme son propre appareil nommé
+// d'après le canal (ex. « Volet cuisine ») — sinon HA préfixe les
+// entités avec le nom de l'appareil parent. `has_entity_name`+`name:null`
+// fait porter à l'entité le nom de l'appareil (nom propre, sans préfixe).
 // Sans state_topic, HA gère les covers en mode « optimiste » — normal,
 // RTS est unidirectionnel, le moteur ne renvoie jamais sa position.
 void publishDiscovery() {
@@ -133,18 +136,18 @@ void publishDiscovery() {
 
     char payload[512];
     snprintf(payload, sizeof(payload),
-             "{\"name\":\"%s\","
+             "{\"has_entity_name\":true,\"name\":null,"
              "\"uniq_id\":\"%s_%s\","
              "\"cmd_t\":\"%s\","
              "\"avty_t\":\"%s\","
              "\"dev_cla\":\"shutter\","
              "\"opt\":true,"
-             "\"dev\":{\"ids\":[\"%s\"],\"name\":\"%s\","
+             "\"dev\":{\"ids\":[\"%s_%s\"],\"name\":\"%s\","
              "\"mdl\":\"ESP32-S3 + CC1101 (E07-M1101D)\","
              "\"mf\":\"DIY\",\"sw\":\"%s\"}}",
-             channelAt(i).name.c_str(), MQTT_BASE_TOPIC,
-             channelAt(i).id.c_str(), commandTopic(i).c_str(),
-             availabilityTopic().c_str(), MQTT_BASE_TOPIC, DEVICE_NAME,
+             MQTT_BASE_TOPIC, channelAt(i).id.c_str(), commandTopic(i).c_str(),
+             availabilityTopic().c_str(), MQTT_BASE_TOPIC,
+             channelAt(i).id.c_str(), channelAt(i).name.c_str(),
              FIRMWARE_VERSION);
 
     mqtt.publish(topic, payload, /*retained=*/true);
