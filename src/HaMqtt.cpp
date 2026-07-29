@@ -136,7 +136,7 @@ void publishDiscovery() {
 
     char payload[512];
     snprintf(payload, sizeof(payload),
-             "{\"has_entity_name\":true,\"name\":null,"
+             "{\"name\":\"%s\",\"has_entity_name\":false,"
              "\"uniq_id\":\"%s_%s\","
              "\"cmd_t\":\"%s\","
              "\"avty_t\":\"%s\","
@@ -145,7 +145,8 @@ void publishDiscovery() {
              "\"dev\":{\"ids\":[\"%s_%s\"],\"name\":\"%s\","
              "\"mdl\":\"ESP32-S3 + CC1101 (E07-M1101D)\","
              "\"mf\":\"DIY\",\"sw\":\"%s\"}}",
-             MQTT_BASE_TOPIC, channelAt(i).id.c_str(), commandTopic(i).c_str(),
+             channelAt(i).name.c_str(), MQTT_BASE_TOPIC,
+             channelAt(i).id.c_str(), commandTopic(i).c_str(),
              availabilityTopic().c_str(), MQTT_BASE_TOPIC,
              channelAt(i).id.c_str(), channelAt(i).name.c_str(),
              FIRMWARE_VERSION);
